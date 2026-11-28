@@ -17,6 +17,10 @@ const FECHAMENTO := 0.64
 const ANCORAGEM := Vector2(8, 25)
 
 var frase := Frase.new(1)
+const SAIDA := 1.8
+const RETORNO := 1.0
+const GUITARRA = preload("res://Assets/Bosses/Contrafase/contrafase.svg")
+var pose := 0.0
 var ativa := false
 var volta := 0
 var tempo := 0.0
@@ -52,14 +56,15 @@ func _ready() -> void:
 	set_physics_process(false)
 
 
-func iniciar(numero: int, fase: int, pos: Vector2, dano_nota: float, instante: float) -> void:
+func iniciar(numero: int, fase: int, pos: Vector2, dano_nota: float, instante: float, rotacao: float) -> void:
+	pose = rotacao
 	if ativa:
 		encerrar()
 	volta = numero
 	frase = Frase.new(fase)
 	origem = pos
 	dano = dano_nota
-	tempo = clampf(instante, 0.0, frase.duracao)
+	tempo = clampf(instante, -SAIDA, frase.duracao + RETORNO)
 	area = Global.obter_retangulo_area_visivel()
 	ajuste_relogio = 0.0
 	nota_soando = -1
@@ -74,7 +79,6 @@ func iniciar(numero: int, fase: int, pos: Vector2, dano_nota: float, instante: f
 		musica.volume_db -= 26.0
 	ativa = true
 	show()
-	add_to_group(&"partitura_ativa")
 	set_physics_process(true)
 	queue_redraw()
 
@@ -118,12 +122,17 @@ func _physics_process(delta: float) -> void:
 	area = Global.obter_retangulo_area_visivel()
 	var ajuste := clampf(ajuste_relogio, -delta * 0.16, delta * 0.16)
 	ajuste_relogio -= ajuste
-	tempo = minf(tempo + delta + ajuste, frase.duracao)
+	tempo = minf(tempo + delta + ajuste, frase.duracao + RETORNO)
 	var autoridade := not Rede.modo_multiplayer or multiplayer.is_server()
-	if tempo >= frase.duracao:
-		if autoridade:
+	if tempo < 0.0 or tempo >= frase.duracao:
+		if is_in_group(&"partitura_ativa"):
+			remove_from_group(&"partitura_ativa")
+		queue_redraw()
+		if autoridade and tempo >= frase.duracao + RETORNO:
 			fim_da_frase.emit()
 		return
+	if not is_in_group(&"partitura_ativa"):
+		add_to_group(&"partitura_ativa")
 	_tocar_frase()
 	if autoridade:
 		_testar_colisoes(delta)
@@ -276,6 +285,12 @@ func _atinge(p: Vector2, caminho: PackedVector2Array, nota: Vector4, idade: floa
 func _draw() -> void:
 	if not ativa:
 		return
+	if tempo < 0.0:
+		_desenhar_teleporte(clampf((tempo + SAIDA) / 1.25, 0.0, 1.0))
+		return
+	if tempo >= frase.duracao:
+		_desenhar_teleporte(clampf(1.0 - (tempo - frase.duracao) / RETORNO, 0.0, 1.0))
+		return
 	var abertura := _abertura()
 	var inicio_x := lerpf(area.end.x, area.position.x, abertura)
 	for linha in 5:
@@ -296,9 +311,6 @@ func _draw() -> void:
 			_desenhar_aviso(nota, idade)
 		elif idade <= frase.travessia + frase.cauda(nota):
 			_desenhar_nota(nota, idade)
-	if tempo < 0.48 or tempo > frase.duracao - 0.45:
-		var progresso := tempo / 0.48 if tempo < 0.48 else (frase.duracao - tempo) / 0.45
-		_desenhar_teleporte(clampf(progresso, 0.0, 1.0))
 
 
 func _desenhar_aviso(nota: Vector4, idade: float) -> void:
@@ -383,9 +395,15 @@ func _desenhar_vento() -> void:
 
 
 func _desenhar_teleporte(t: float) -> void:
-	for i in 14:
+	var corpo := 1.0 - smoothstep(0.0, 0.55, t)
+	if corpo > 0.0:
+		draw_set_transform(origem, pose, Vector2(0.32 + 0.68 * corpo, 1.0 + 0.18 * (1.0 - corpo)))
+		draw_texture(GUITARRA, -GUITARRA.get_size() * 0.5, Color(1, 1, 1, corpo))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	draw_arc(origem, lerpf(9, 98, t), 0, TAU, 64, Color(MARFIM, sin(PI * t) * 0.85), 2.5, true)
+	for i in 24:
 		var angulo := i * 2.39996 + volta * 0.41
-		var distancia := (24.0 + (i % 4) * 11.0) * (1.0 - pow(1.0 - t, 2))
-		draw_set_transform(origem + Vector2.from_angle(angulo) * distancia, angulo + t * 1.4, Vector2.ONE * (0.47 - 0.14 * t))
+		var distancia := (56.0 + (i % 5) * 16.0) * (1.0 - pow(1.0 - t, 2))
+		draw_set_transform(origem + Vector2.from_angle(angulo) * distancia, angulo + t * 1.4, Vector2.ONE * (0.75 - 0.27 * t))
 		draw_texture(COLCHEIA, -ANCORAGEM, Color(TINTAS[i % TINTAS.size()], 1.0 - t))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

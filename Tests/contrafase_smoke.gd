@@ -48,7 +48,20 @@ func _ready() -> void:
 		for grave in part.graves:
 			var t := part.inicio(grave)
 			checar(t + 0.22 <= Frase.PASSAGEM.x or t >= Frase.PASSAGEM.y, "grave invadiu a passagem")
-	chefe.Mover(10.0)
+	for etapa in range(1, 4):
+		chefe.fase = etapa
+		chefe._sortear_rajada()
+		var total := chefe.claves_restantes
+		checar(total >= 2 and total <= 4, "rajada fora do intervalo")
+		var primeiro := chefe.clave.numero
+		for tiro in total:
+			chefe.Mover(chefe.tempo_ataque + 0.001)
+			checar(chefe.clave.numero == primeiro + tiro + 1, "clave ausente na rajada")
+			checar(chefe.tempo_ataque >= chefe.clave.FIM, "clave seria cortada pelo próximo disparo")
+		chefe.Mover(chefe.tempo_ataque + 0.001)
+		checar(chefe.duelo.golpe != chefe.duelo.Golpe.LIVRE, "especial ausente após a rajada")
+		chefe.duelo.concluir()
+	chefe.fase = 1
 	checar(not palco.ativa and chefe.volta == 0, "tempo disparou solo com vida cheia")
 	for numero in range(1, 4):
 		if numero == 2:
@@ -58,7 +71,11 @@ func _ready() -> void:
 		checar(palco.ativa and chefe.volta == numero, "marco não disparou em ordem")
 		checar(is_equal_approx(chefe.Vida / chefe.obter_vida_maxima_atual(), 1.0 - numero * 0.25), "golpe pulou o marco")
 		if numero < 3:
-			chefe._retornar()
+			checar(palco.tempo < 0 and not palco.is_in_group(&"partitura_ativa"), "pauta durante a saída")
+			palco.tempo = palco.frase.duracao
+			palco._physics_process(0.5)
+			checar(palco.ativa and not chefe.visible, "retorno instantâneo")
+			palco._physics_process(palco.RETORNO)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	checar(palco.is_visible_in_tree() and not chefe.visible, "a pauta precisa permanecer visível sem a guitarra")
@@ -73,6 +90,9 @@ func _ready() -> void:
 	checar(is_equal_approx(palco.tempo, antes), "a pauta avançou na pausa")
 	get_tree().paused = false
 
+	palco.tempo = -0.001
+	palco._physics_process(1.0 / 60)
+	checar(palco.is_in_group(&"partitura_ativa"), "pauta não começou após a saída")
 	var nota := palco.frase.notas[6]
 	var a := palco.frase.ponto(palco.area, nota, 0.1, 1)
 	var b := palco.frase.ponto(palco.area, nota, 0.45, 1)
@@ -97,7 +117,7 @@ func _ready() -> void:
 	nave.velocity = Vector2(325, 75)
 	nave.atualizar_limites(1.0 / 60)
 	checar(is_equal_approx(nave.global_position.x, limites.end.x) and is_equal_approx(nave.velocity.y, 75), "o vento inverteu a borda ou removeu a velocidade tangencial")
-	palco.tempo = palco.frase.duracao - 0.001
+	palco.tempo = palco.frase.duracao + palco.RETORNO - 0.001
 	palco._physics_process(1.0 / 60)
 	await get_tree().physics_frame
 	await get_tree().physics_frame
