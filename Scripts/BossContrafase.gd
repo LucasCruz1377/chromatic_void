@@ -1,13 +1,14 @@
 extends BossMensal
 class_name BossContrafase
 
-const JANELA_ENTRE_SOLOS := 5.0
+const INTERVALO_DUELO := 5.0
 
 @onready var partitura: PartituraContrafase = $Palco/Partitura
 @onready var silhueta: CollisionPolygon2D = $Silhueta
 @onready var duelo = $Duelo
 var clave := preload("res://Scripts/ClaveContrafase.gd").new()
-var direto_pendente := false
+const MARCOS := [0.75, 0.50, 0.25]
+var proximo_acorde := true
 var volta := 0
 var camada_solida := 0
 var mascara_solida := 0
@@ -37,23 +38,29 @@ func Mover(delta: float) -> void:
 			clave.disparar(global_position, player.global_position)
 			_enviar_estado_defesas_rede()
 		if tempo_ataque <= 0.0:
-			if direto_pendente:
-				direto_pendente = false
-				var golpe: int = duelo.Golpe.ACORDE if volta % 2 == 1 else duelo.Golpe.FEIXE
-				tempo_ataque = 1.5
-				duelo.iniciar(golpe, fase, player.global_position)
-			else:
-				iniciar_partitura()
+			var golpe: int = duelo.Golpe.ACORDE if proximo_acorde else duelo.Golpe.FEIXE
+			proximo_acorde = not proximo_acorde
+			tempo_ataque = INTERVALO_DUELO
+			duelo.iniciar(golpe, fase, player.global_position)
+
+
+func limite_vida_apos_dano() -> float:
+	if volta >= MARCOS.size():
+		return 0.0
+	return minf(Vida, obter_vida_maxima_atual() * MARCOS[volta])
 
 
 func iniciar_partitura() -> void:
 	if morto or partitura.ativa or (Rede.modo_multiplayer and not multiplayer.is_server()):
 		return
-	atualizar_fase()
+	if volta >= MARCOS.size() or Vida > obter_vida_maxima_atual() * MARCOS[volta]:
+		return
+	if duelo.golpe != duelo.Golpe.LIVRE:
+		duelo.concluir()
 	clave.encerrar()
 	volta += 1
 	velocity = Vector2.ZERO
-	partitura.iniciar(volta, fase, global_position, Dano * 0.38, 0.0)
+	partitura.iniciar(volta, volta, global_position, Dano * 0.38, 0.0)
 	_definir_corpo(false)
 	_enviar_estado_defesas_rede()
 
@@ -62,9 +69,8 @@ func _retornar() -> void:
 	if Rede.modo_multiplayer and not multiplayer.is_server():
 		return
 	partitura.encerrar()
-	direto_pendente = true
 	_definir_corpo(true)
-	tempo_ataque = JANELA_ENTRE_SOLOS
+	tempo_ataque = INTERVALO_DUELO
 	_enviar_estado_defesas_rede()
 
 
@@ -91,6 +97,8 @@ func tomarDano(valor: float) -> void:
 func receber_eco_laco(valor: float) -> void:
 	if not partitura.ativa:
 		super.receber_eco_laco(valor)
+		if not morto and (not Rede.modo_multiplayer or multiplayer.is_server()):
+			atualizar_fase()
 
 
 func ao_colidir_com_player(alvo: Node) -> void:
@@ -110,6 +118,8 @@ func atualizar_fase() -> void:
 		fase = nova
 		fase_alterada.emit(fase)
 		_enviar_estado_defesas_rede()
+
+	iniciar_partitura()
 
 
 func obter_cor_feedback() -> Color:
@@ -135,7 +145,7 @@ func _aplicar_estado_defesas_rede(dados: Dictionary) -> void:
 		var instante := float(dados["tempo"])
 		if not partitura.ativa or nova_volta != volta:
 			volta = nova_volta
-			partitura.iniciar(volta, int(dados["fase"]), dados["origem"], float(dados["dano"]), instante)
+			partitura.iniciar(volta, volta, dados["origem"], float(dados["dano"]), instante)
 			_definir_corpo(false)
 		else:
 			partitura.corrigir_tempo(instante)

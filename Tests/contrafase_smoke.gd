@@ -48,12 +48,17 @@ func _ready() -> void:
 		for grave in part.graves:
 			var t := part.inicio(grave)
 			checar(t + 0.22 <= Frase.PASSAGEM.x or t >= Frase.PASSAGEM.y, "grave invadiu a passagem")
-	chefe.Vida = chefe.obter_vida_maxima_atual() * 0.60
-	chefe.atualizar_fase()
-	checar(chefe.fase == 2, "fase intermediária ausente")
-	chefe.Vida = chefe.obter_vida_maxima_atual() * 0.30
-	chefe.iniciar_partitura()
-	checar(chefe.fase == 3, "fase final ausente")
+	chefe.Mover(10.0)
+	checar(not palco.ativa and chefe.volta == 0, "tempo disparou solo com vida cheia")
+	for numero in range(1, 4):
+		if numero == 2:
+			chefe.receber_eco_laco(100000)
+		else:
+			chefe.tomarDano(100000)
+		checar(palco.ativa and chefe.volta == numero, "marco não disparou em ordem")
+		checar(is_equal_approx(chefe.Vida / chefe.obter_vida_maxima_atual(), 1.0 - numero * 0.25), "golpe pulou o marco")
+		if numero < 3:
+			chefe._retornar()
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	checar(palco.is_visible_in_tree() and not chefe.visible, "a pauta precisa permanecer visível sem a guitarra")
@@ -103,7 +108,8 @@ func _ready() -> void:
 	nave.atualizar_limites()
 	checar(is_equal_approx(nave.global_position.x, palco.area.position.x + 4), "wrap não voltou depois do solo")
 	testar_duelo(chefe, nave)
-	chefe.iniciar_partitura()
+	chefe.tomarDano(100000)
+	checar(chefe.morto and chefe.volta == 3 and not palco.ativa, "quarta partitura na derrota")
 	arena.limpar_inimigos_sem_recompensa()
 	await get_tree().process_frame
 	await get_tree().process_frame

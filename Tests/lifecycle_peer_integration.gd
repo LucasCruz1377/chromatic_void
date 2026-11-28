@@ -340,6 +340,7 @@ func _liberar_saida() -> void:
 func verificar_partitura_rede() -> bool:
 	if papel == "host":
 		arena._criar_boss(&"contrafase", 3, true)
+		arena.boss_ativo.tomarDano(arena.boss_ativo.obter_vida_maxima_atual())
 	if not await esperar(func() -> bool: return get_tree().has_group(&"partitura_ativa")):
 		return false
 	var chefe := arena.boss_ativo as BossContrafase
@@ -354,7 +355,7 @@ func verificar_partitura_rede() -> bool:
 	if not await esperar(func() -> bool: return not palco.ativa and chefe.visible, palco.frase.duracao + 2.0):
 		return false
 	if not await esperar(func() -> bool:
-		return chefe.clave.numero == 2 and chefe.clave.visible and chefe.clave.idade > chefe.clave.VOO
+		return chefe.clave.numero >= 1 and chefe.clave.visible and chefe.clave.idade > chefe.clave.VOO
 	):
 		return false
 	if papel == "host":
