@@ -9,6 +9,8 @@ const CARGA := 5.0
 const TRAVA_MIRA := 4.0
 const MEIO_LEQUE := PI / 4.5
 const VELOCIDADE_ONDA := 950.0
+const INTERVALO_ONDA := 0.085
+const ONDAS := 5
 const ESPESSURA_ONDA := 14.0
 const PRELUDIO := 1.0
 const TROCA_SUAVE := 0.22
@@ -114,7 +116,10 @@ func _physics_process(delta: float) -> void:
 	_atualizar_pose()
 	if autoridade():
 		if golpe == Golpe.ACORDE and tempo >= CARGA:
-			_avancar_onda(anterior)
+			for i in ONDAS:
+				var atraso := i * INTERVALO_ONDA
+				if tempo >= CARGA + atraso:
+					_avancar_onda(anterior - atraso, tempo - atraso)
 		elif golpe == Golpe.FEIXE and feixe_ativo():
 			_avancar_feixes()
 	visual.atualizar()
@@ -132,25 +137,39 @@ func _atualizar_pose() -> void:
 
 
 func velocidade_angular() -> float:
-	return deg_to_rad(90.0 + (fase_inicial - 1) * 30.0)
+	return deg_to_rad(90.0 if fase_inicial == 1 else 120.0)
 
 
 func periodo_cor() -> float:
 	return TAU / velocidade_angular()
 
 
+func voltas_cor(cor: int) -> int:
+	return 2 if fase_inicial < 3 and cor % 2 == 1 else 1
+
+
+func inicio_cor(cor: int) -> float:
+	var voltas := 0
+	for i in cor:
+		voltas += voltas_cor(i)
+	return PRELUDIO + voltas * periodo_cor()
+
+
 func duracao() -> float:
 	if golpe == Golpe.ACORDE:
-		return CARGA + alcance_onda / VELOCIDADE_ONDA + 0.15
-	return PRELUDIO + periodo_cor() * 5.0
+		return CARGA + alcance_onda / VELOCIDADE_ONDA + INTERVALO_ONDA * (ONDAS - 1) + 0.15
+	return inicio_cor(5)
 
 
 func etapa_cor() -> int:
-	return clampi(floori((tempo - PRELUDIO) / periodo_cor() + 0.0000001), 0, 4)
+	for i in range(1, 5):
+		if tempo < inicio_cor(i):
+			return i - 1
+	return 4
 
 
 func tempo_da_cor() -> float:
-	return maxf(0.0, tempo - PRELUDIO - etapa_cor() * periodo_cor())
+	return maxf(0.0, tempo - inicio_cor(etapa_cor()))
 
 
 func feixe_ativo() -> bool:
@@ -158,7 +177,7 @@ func feixe_ativo() -> bool:
 
 
 func antecipando_cor() -> bool:
-	return tempo >= PRELUDIO and etapa_cor() < 4 and tempo_da_cor() >= periodo_cor() - AVISO_COR
+	return tempo >= PRELUDIO and etapa_cor() < 4 and tempo >= inicio_cor(etapa_cor() + 1) - AVISO_COR
 
 
 func direcao_raio(indice: int) -> Vector2:
@@ -246,7 +265,7 @@ func raio_onda(instante: float) -> float:
 	return maxf(instante - CARGA, 0.0) * VELOCIDADE_ONDA
 
 
-func _avancar_onda(anterior: float) -> void:
+func _avancar_onda(anterior: float, atual: float) -> void:
 	var origem := origem_raio(0)
 	var rumo := direcao_raio(0)
 	for nave in get_tree().get_nodes_in_group(&"player"):
@@ -256,7 +275,7 @@ func _avancar_onda(anterior: float) -> void:
 		var distancia := vetor.length()
 		if distancia < raio_onda(anterior) - RAIO_NAVE - ESPESSURA_ONDA:
 			continue
-		if distancia > raio_onda(tempo) + RAIO_NAVE + ESPESSURA_ONDA:
+		if distancia > raio_onda(atual) + RAIO_NAVE + ESPESSURA_ONDA:
 			continue
 		if absf(rumo.angle_to(vetor)) > MEIO_LEQUE + atan2(RAIO_NAVE, distancia):
 			continue

@@ -353,6 +353,10 @@ func verificar_partitura_rede() -> bool:
 		return false
 	if not await esperar(func() -> bool: return not palco.ativa and chefe.visible, palco.frase.duracao + 2.0):
 		return false
+	if not await esperar(func() -> bool:
+		return chefe.clave.numero == 2 and chefe.clave.visible and chefe.clave.idade > chefe.clave.VOO
+	):
+		return false
 	if papel == "host":
 		chefe.duelo.iniciar(chefe.duelo.Golpe.FEIXE, 3, chefe.global_position + Vector2.RIGHT)
 	if not await esperar(func() -> bool:

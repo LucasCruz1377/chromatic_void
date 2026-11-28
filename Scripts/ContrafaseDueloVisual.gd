@@ -14,6 +14,7 @@ var duelo
 var raios: Array[Line2D] = []
 var materiais: Array[ShaderMaterial] = []
 var pista: AudioStreamPlayer
+var carga: AudioStreamPlayer
 var acorde: AudioStreamPlayer
 var ultimo_passo := -1
 
@@ -25,7 +26,8 @@ func configurar(controlador: Node2D) -> void:
 	for i in 3:
 		_criar_raio()
 	pista = _criar_audio(preload("res://sounds/Bosses/contrafase_corda.wav"))
-	acorde = _criar_audio(preload("res://sounds/Bosses/contrafase_bumbo.wav"))
+	carga = _criar_audio(preload("res://sounds/Bosses/contrafase_carga.ogg"))
+	acorde = _criar_audio(preload("res://sounds/Bosses/contrafase_impacto.ogg"))
 	hide()
 
 
@@ -67,6 +69,7 @@ func recolher() -> void:
 		linha.hide()
 	pista.stop()
 	acorde.stop()
+	carga.stop()
 	hide()
 
 
@@ -84,7 +87,7 @@ func _atualizar_raios() -> void:
 	var tinta: Color = CORES[regra]
 	var intensidade := 1.0 if duelo.feixe_ativo() else 0.48
 	if duelo.antecipando_cor():
-		var progresso: float = (duelo.tempo_da_cor() - duelo.periodo_cor() + duelo.AVISO_COR) / duelo.AVISO_COR
+		var progresso: float = (duelo.tempo - duelo.inicio_cor(regra + 1) + duelo.AVISO_COR) / duelo.AVISO_COR
 		intensidade -= 0.18 * sin(PI * progresso)
 	for i in raios.size():
 		var linha := raios[i]
@@ -112,17 +115,20 @@ func _sonorizar_feixe() -> void:
 
 
 func _sonorizar_acorde() -> void:
-	var passo := mini(5, floori(duelo.tempo))
-	if passo == ultimo_passo:
-		return
-	ultimo_passo = passo
-	if passo == 5:
-		acorde.volume_db = -5.0
-		acorde.play()
-		pista.pitch_scale = 0.73
-	else:
-		pista.pitch_scale = 0.88 + passo * 0.08
-	pista.play()
+	if duelo.tempo < duelo.CARGA:
+		if ultimo_passo < 0:
+			carga.play(duelo.tempo)
+			ultimo_passo = 0
+	elif ultimo_passo != 5:
+		ultimo_passo = 5
+		carga.stop()
+		var atraso: float = duelo.tempo - duelo.CARGA
+		if atraso < acorde.stream.get_length():
+			acorde.volume_db = -5
+			acorde.play(atraso)
+		var camera := get_viewport().get_camera_2d()
+		if atraso < 0.25 and is_instance_valid(camera) and camera.has_method("shake"):
+			camera.call("shake", 9.0, true)
 
 
 func _draw() -> void:
@@ -152,25 +158,23 @@ func _desenhar_carga(centro: Vector2) -> void:
 	for sinal: float in [-1.0, 1.0]:
 		var limite := frente.rotated(sinal * angulo)
 		draw_dashed_line(centro, centro + limite * duelo.alcance_onda, Color(tinta, 0.32), 1.6, 14)
-	for i in 5:
-		var inicio := -PI * 0.5 + TAU * i / 5.0
-		var cor := tinta if progresso * 5.0 >= i + 1 else Color(tinta, 0.25)
-		draw_arc(centro, 15, inicio, inicio + TAU / 5.0 - 0.12, 12, cor, 2.5, true)
-	var pulso := fposmod(duelo.tempo * (1.0 + progresso), 1.0)
-	var raio := lerpf(44.0, 9.0, pulso)
-	draw_arc(centro, raio, -PI / 2 - angulo, -PI / 2 + angulo, 32, Color(tinta, pulso), 2.0, true)
+	for i in 26:
+		var p := fposmod(duelo.tempo * 0.7 + progresso * progresso + i * 0.618, 1.0)
+		var eixo := Vector2.from_angle(i * 2.4 + p * 0.42)
+		var ponto := centro + eixo * lerpf(89, 4, p)
+		draw_line(ponto, ponto + eixo * (2 + p * 7), Color(tinta, sin(PI * p)), 1.8, true)
 	draw_circle(centro, 2.0 + 4.0 * progresso, tinta)
 
 
 func _desenhar_onda(centro: Vector2) -> void:
 	var frente: float = duelo.raio_onda(duelo.tempo)
 	var angulo: float = duelo.MEIO_LEQUE
-	for i in 3:
-		var raio := frente - i * 9.0
+	for i in duelo.ONDAS:
+		var raio: float = frente - i * duelo.INTERVALO_ONDA * duelo.VELOCIDADE_ONDA
 		if raio <= 1.0:
 			continue
-		var tinta := MARFIM if i == 0 else Color(ROSA, 0.58 / i)
-		draw_arc(centro, raio, -PI / 2 - angulo, -PI / 2 + angulo, 72, tinta, 4.5 - i, true)
+		var tinta := MARFIM if i == 0 else ROSA.lerp(MARFIM, 0.12 * i)
+		draw_arc(centro, raio, -PI / 2 - angulo, -PI / 2 + angulo, 72, tinta, 4.2 - i * 0.38, true)
 
 
 func _desenhar_feixe() -> void:

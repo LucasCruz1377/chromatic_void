@@ -6,6 +6,7 @@ const JANELA_ENTRE_SOLOS := 5.0
 @onready var partitura: PartituraContrafase = $Palco/Partitura
 @onready var silhueta: CollisionPolygon2D = $Silhueta
 @onready var duelo = $Duelo
+var clave := preload("res://Scripts/ClaveContrafase.gd").new()
 var direto_pendente := false
 var volta := 0
 var camada_solida := 0
@@ -14,6 +15,8 @@ var mascara_solida := 0
 
 func _ready() -> void:
 	super._ready()
+	clave.add_to_group(&"visual_boss_local")
+	add_child(clave)
 	camada_solida = collision_layer
 	mascara_solida = collision_mask
 	tempo_ataque = 3.0
@@ -28,7 +31,11 @@ func Mover(delta: float) -> void:
 	rotation = -0.30 + 0.10 * sin(angulo_visual * 1.8)
 	velocity = velocity.move_toward(Vector2.ZERO, delta * 160.0)
 	if is_instance_valid(player):
+		var antes := tempo_ataque
 		tempo_ataque -= delta
+		if antes > 2.7 and tempo_ataque <= 2.7:
+			clave.disparar(global_position, player.global_position)
+			_enviar_estado_defesas_rede()
 		if tempo_ataque <= 0.0:
 			if direto_pendente:
 				direto_pendente = false
@@ -43,6 +50,7 @@ func iniciar_partitura() -> void:
 	if morto or partitura.ativa or (Rede.modo_multiplayer and not multiplayer.is_server()):
 		return
 	atualizar_fase()
+	clave.encerrar()
 	volta += 1
 	velocity = Vector2.ZERO
 	partitura.iniciar(volta, fase, global_position, Dano * 0.38, 0.0)
@@ -110,7 +118,7 @@ func obter_cor_feedback() -> Color:
 
 func _capturar_estado_defesas_rede() -> Dictionary:
 	return {
-		"duelo": duelo.capturar(),
+		"duelo": duelo.capturar(), "clave": clave.capturar(),
 		"fase": fase, "volta": volta, "solo": partitura.ativa, "tempo": partitura.tempo,
 		"origem": partitura.origem, "dano": partitura.dano,
 	}
@@ -119,6 +127,7 @@ func _capturar_estado_defesas_rede() -> Dictionary:
 func _aplicar_estado_defesas_rede(dados: Dictionary) -> void:
 	if not dados.has("solo"):
 		return
+	clave.aplicar(dados.get("clave", []))
 	if dados.has("duelo"):
 		duelo.aplicar(dados["duelo"])
 	var nova_volta := int(dados["volta"])
