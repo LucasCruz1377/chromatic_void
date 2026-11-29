@@ -11,9 +11,15 @@ var origem := Vector2.ZERO
 var direcao := Vector2.RIGHT
 var numero := 0
 var atingidos := {}
+var som := AudioStreamPlayer.new()
+const DISPARO = preload("res://sounds/Bosses/contrafase_disparo.ogg")
+const ESTOURO = preload("res://sounds/Bosses/contrafase_estouro.ogg")
 
 
 func _ready() -> void:
+	som.bus = &"Sound"
+	som.volume_db = -13.0
+	add_child(som)
 	top_level = true
 	global_transform = Transform2D.IDENTITY
 	set_physics_process(false)
@@ -29,6 +35,7 @@ func disparar(pos: Vector2, alvo: Vector2, id: int) -> void:
 		direcao = Vector2.RIGHT
 	idade = 0.0
 	atingidos.clear()
+	_sonorizar(-1.0)
 	show()
 	set_physics_process(true)
 	queue_redraw()
@@ -36,6 +43,7 @@ func disparar(pos: Vector2, alvo: Vector2, id: int) -> void:
 
 func encerrar() -> void:
 	idade = FIM
+	som.stop()
 	hide()
 	set_physics_process(false)
 
@@ -49,14 +57,25 @@ func aplicar(estado: Array) -> void:
 		encerrar()
 		return
 	var nova := int(estado[0])
+	var anterior := idade if nova == numero else -1.0
 	idade = float(estado[1]) if nova != numero else maxf(idade, float(estado[1]))
 	numero = nova
 	origem = estado[2]
 	direcao = estado[3]
 	distancia = float(estado[4])
+	_sonorizar(anterior)
 	visible = idade < FIM
 	set_physics_process(visible)
 	queue_redraw()
+
+
+func _sonorizar(anterior: float) -> void:
+	if anterior < VOO and idade >= VOO and idade - VOO < ESTOURO.get_length():
+		som.stream = ESTOURO
+		som.play(idade - VOO)
+	elif anterior < 0 and idade < DISPARO.get_length():
+		som.stream = DISPARO
+		som.play(idade)
 
 
 func centro() -> Vector2:
@@ -73,6 +92,7 @@ func _physics_process(delta: float) -> void:
 		return
 	var anterior := idade
 	idade += delta
+	_sonorizar(anterior)
 	if not Rede.modo_multiplayer or multiplayer.is_server():
 		if anterior < VOO:
 			_colidir(-1, origem.lerp(centro(), anterior / VOO), origem.lerp(centro(), minf(idade / VOO, 1.0)))

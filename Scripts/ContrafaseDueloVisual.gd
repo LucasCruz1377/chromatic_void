@@ -16,6 +16,7 @@ var materiais: Array[ShaderMaterial] = []
 var pista: AudioStreamPlayer
 var carga: AudioStreamPlayer
 var acorde: AudioStreamPlayer
+const TONS_FEIXE := [1.0, 1.189207, 1.334840, 1.498307, 1.781797]
 var ultimo_passo := -1
 
 
@@ -25,7 +26,7 @@ func configurar(controlador: Node2D) -> void:
 	add_to_group(&"visual_boss_local")
 	for i in 3:
 		_criar_raio()
-	pista = _criar_audio(preload("res://sounds/Bosses/contrafase_corda.wav"))
+	pista = _criar_audio(preload("res://sounds/Bosses/contrafase_feixe.ogg"))
 	carga = _criar_audio(preload("res://sounds/Bosses/contrafase_carga.ogg"))
 	acorde = _criar_audio(preload("res://sounds/Bosses/contrafase_impacto.ogg"))
 	hide()
@@ -33,7 +34,7 @@ func configurar(controlador: Node2D) -> void:
 
 func _criar_audio(som: AudioStream) -> AudioStreamPlayer:
 	var player := AudioStreamPlayer.new()
-	player.bus = &"SFX" if AudioServer.get_bus_index(&"SFX") >= 0 else &"Master"
+	player.bus = &"Sound"
 	player.stream = som
 	player.volume_db = -11.0
 	add_child(player)
@@ -59,6 +60,7 @@ func _criar_raio() -> void:
 
 
 func exibir() -> void:
+	recolher()
 	ultimo_passo = -1
 	show()
 	queue_redraw()
@@ -107,17 +109,18 @@ func _sonorizar_feixe() -> void:
 	if duelo.tempo < duelo.PRELUDIO:
 		return
 	var passo: int = duelo.etapa_cor()
-	if passo == ultimo_passo:
-		return
-	ultimo_passo = passo
-	pista.pitch_scale = [0.8, 0.94, 1.12, 1.26, 1.49][passo]
-	pista.play()
+	pista.pitch_scale = TONS_FEIXE[passo] * Engine.time_scale
+	pista.volume_db = lerpf(-27.0, -16.0, smoothstep(0, duelo.TROCA_SUAVE, duelo.tempo_da_cor()))
+	if not pista.playing:
+		pista.play()
 
 
 func _sonorizar_acorde() -> void:
 	if duelo.tempo < duelo.CARGA:
-		if ultimo_passo < 0:
-			carga.play(duelo.tempo)
+		var pos: float = duelo.tempo - (duelo.CARGA - carga.stream.get_length())
+		carga.pitch_scale = Engine.time_scale
+		if ultimo_passo < 0 and pos >= 0:
+			carga.play(pos)
 			ultimo_passo = 0
 	elif ultimo_passo != 5:
 		ultimo_passo = 5

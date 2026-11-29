@@ -187,8 +187,10 @@ func testar_duelo(chefe: BossContrafase, nave: Player) -> void:
 	nave.invencibilidade = false
 	nave.vida = nave.VIDA_MAXIMA
 	duelo._physics_process(4.99)
+	checar(duelo.visual.carga.playing, "feedback ausente no fim da carga")
 	checar(nave.stun_acorde == 0, "acorde atingiu durante a carga")
 	duelo._physics_process(0.2)
+	checar(not duelo.visual.carga.playing, "feedback continuou após o impacto")
 	checar(nave.stun_acorde == 4.0, "impacto deixou de atordoar por quatro segundos")
 	duelo.concluir()
 	nave.stun_acorde = 0.0
@@ -218,7 +220,9 @@ func testar_duelo(chefe: BossContrafase, nave: Player) -> void:
 			checar(duelo.etapa_cor() == cor and not duelo.feixe_ativo(), "troca de cor sem tolerância")
 			duelo._physics_process(0.3)
 			checar(duelo.feixe_ativo() and duelo.etapa_cor() == cor, "ordem ou duração das cores")
+			checar(duelo.visual.pista.playing and duelo.visual.pista.stream.loop and is_equal_approx(duelo.visual.pista.pitch_scale, duelo.visual.TONS_FEIXE[cor] * Engine.time_scale), "som contínuo do feixe fora do tom da cor")
 			for i in fase:
 				checar(duelo.visual.materiais[i].get_shader_parameter("tinta") == duelo.visual.CORES[cor], "raio com cor errada")
 			checar(chefe.get_node("Guitarra").self_modulate == tinta_original, "cor aplicada ao sprite")
 		duelo.concluir()
+		checar(not duelo.visual.pista.playing, "feixe continuou soando após o especial")

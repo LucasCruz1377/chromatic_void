@@ -31,6 +31,8 @@ var area := Rect2()
 var ajuste_relogio := 0.0
 var vozes: Array[AudioStreamPlayer] = []
 var indices_vozes := [-1, -1, -1]
+var puf := AudioStreamPlayer.new()
+var retorno_soou := false
 var bumbo: AudioStreamPlayer
 var musica: AudioStreamPlayer2D
 var nota_soando := -1
@@ -42,6 +44,10 @@ var protegido_ate: Dictionary = {}
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_PAUSABLE
+	puf.stream = preload("res://sounds/Bosses/contrafase_puf.ogg")
+	puf.bus = &"Sound"
+	puf.volume_db = -10.0
+	add_child(puf)
 	for i in indices_vozes.size():
 		var voz := AudioStreamPlayer.new()
 		voz.stream = CORDA
@@ -79,6 +85,9 @@ func iniciar(numero: int, fase: int, pos: Vector2, dano_nota: float, instante: f
 	if is_instance_valid(musica):
 		musica.stream = FAIXA
 		musica.play(Frase.SOLOS[fase - 1] + tempo)
+	retorno_soou = false
+	if tempo + SAIDA < puf.stream.get_length():
+		puf.play(tempo + SAIDA)
 	ativa = true
 	show()
 	set_physics_process(true)
@@ -93,6 +102,7 @@ func encerrar() -> void:
 		voz.stop()
 	indices_vozes.fill(-1)
 	bumbo.stop()
+	puf.stop()
 	_restaurar_musica()
 	set_physics_process(false)
 	hide()
@@ -133,6 +143,11 @@ func _physics_process(delta: float) -> void:
 		if absf(desvio) > 0.15:
 			musica.seek(esperado)
 		musica.pitch_scale = velocidade * (1.0 + clampf(desvio * 0.5, -0.04, 0.04))
+	if tempo >= frase.duracao and not retorno_soou:
+		retorno_soou = true
+		var atraso := tempo - frase.duracao
+		if atraso < puf.stream.get_length():
+			puf.play(atraso)
 	var autoridade := not Rede.modo_multiplayer or multiplayer.is_server()
 	if tempo < 0.0 or tempo >= frase.duracao:
 		if is_in_group(&"partitura_ativa"):
