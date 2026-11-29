@@ -164,6 +164,19 @@ func testar_duelo(chefe: BossContrafase, nave: Player) -> void:
 	checar(duelo.vulneravel(regra.VERDE, 0, false, 49, 50), "verde ignorou altura")
 	checar(not duelo.vulneravel(regra.VERDE, 0, false, 50, 50), "verde atingiu na altura do boss")
 	chefe.global_position = Vector2(350, 270)
+	chefe.player = nave
+	for fase in range(1, 4):
+		duelo.iniciar(duelo.Golpe.ACORDE, fase, chefe.global_position + Vector2.UP * 200)
+		nave.global_position = chefe.global_position + Vector2.RIGHT * 200
+		duelo._physics_process(0.1)
+		var graus: float = [10.5, 21.0, 90.0][fase - 1]
+		checar(is_equal_approx(rad_to_deg(duelo.angulo_base), graus), "giro do acorde na fase %d" % fase)
+		duelo._physics_process(duelo.instante_trava() - duelo.tempo + 0.01)
+		var travado: float = duelo.angulo_base
+		nave.global_position = chefe.global_position + Vector2.DOWN * 200
+		duelo._physics_process(duelo.CARGA - duelo.tempo - 0.001)
+		checar(is_equal_approx(duelo.angulo_base, travado), "mira perseguiu a nave após a trava")
+		duelo.concluir()
 	nave.global_position = Vector2(570, 270)
 	duelo.iniciar(duelo.Golpe.ACORDE, 1, nave.global_position)
 	nave.invencibilidade = false

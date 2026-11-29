@@ -6,7 +6,7 @@ enum Regra { VERMELHO, LARANJA, AZUL, ROXO, VERDE }
 
 const Visual = preload("res://Scripts/ContrafaseDueloVisual.gd")
 const CARGA := 5.0
-const TRAVA_MIRA := 4.0
+const JANELA_ESQUIVA: Array[float] = [2.25, 1.75, 1.25]
 const MEIO_LEQUE := PI / 4.5
 const VELOCIDADE_ONDA := 950.0
 const INTERVALO_ONDA := 0.085
@@ -108,11 +108,18 @@ func _physics_process(delta: float) -> void:
 		return
 	var anterior := tempo
 	tempo += delta
-	if golpe == Golpe.ACORDE and autoridade() and tempo < TRAVA_MIRA:
+	if golpe == Golpe.ACORDE and autoridade() and anterior < instante_trava():
 		var alvo: Node2D = chefe.player
 		if is_instance_valid(alvo):
 			var destino := chefe.global_position.angle_to_point(alvo.global_position) + PI / 2
-			angulo_base = rotate_toward(angulo_base, destino, delta * 1.8)
+			if fase_inicial == 3:
+				angulo_base = destino
+			else:
+				var passo := minf(tempo, instante_trava()) - anterior
+				var giro := deg_to_rad(105.0 if fase_inicial == 1 else 210.0)
+				angulo_base = rotate_toward(angulo_base, destino, passo * giro)
+		if tempo >= instante_trava():
+			chefe._enviar_estado_defesas_rede()
 	_atualizar_pose()
 	if autoridade():
 		if golpe == Golpe.ACORDE and tempo >= CARGA:
@@ -134,6 +141,10 @@ func _atualizar_pose() -> void:
 		chefe.global_position = partida_feixe.lerp(centro_feixe, smoothstep(0.0, PRELUDIO, tempo))
 		giro = maxf(tempo - PRELUDIO, 0.0) * velocidade_angular()
 	chefe.rotation = angulo_base + giro
+
+
+func instante_trava() -> float:
+	return CARGA - JANELA_ESQUIVA[fase_inicial - 1]
 
 
 func velocidade_angular() -> float:

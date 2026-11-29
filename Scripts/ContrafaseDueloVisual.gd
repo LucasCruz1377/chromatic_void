@@ -151,7 +151,7 @@ func _desenhar_acorde() -> void:
 
 func _desenhar_carga(centro: Vector2) -> void:
 	var progresso := clampf(duelo.tempo / duelo.CARGA, 0, 1)
-	var travado: bool = duelo.tempo >= duelo.TRAVA_MIRA
+	var travado: bool = duelo.tempo >= duelo.instante_trava()
 	var tinta := MARFIM if travado else ROSA
 	var angulo: float = duelo.MEIO_LEQUE
 	var frente := Vector2.UP
