@@ -210,7 +210,11 @@ func testar_duelo(chefe: BossContrafase, nave: Player) -> void:
 			checar(esperado.is_equal_approx(duelo.direcao_raio(i)), "raios assimétricos")
 		var tinta_original: Color = chefe.get_node("Guitarra").self_modulate
 		checar(is_equal_approx(duelo.velocidade_angular() * duelo.periodo_cor(), TAU), "troca antes da volta completa")
-		for cor in 5:
+		checar(not duelo.visual.raios[0].visible, "raio visível durante a prévia")
+		var ordem_anunciada: Array = duelo.ORDENS[duelo.ordem]
+		checar(duelo.capturar()["ordem"] == duelo.ordem, "sequência ausente na rede")
+		for cor in duelo.ETAPAS:
+			var regra_esperada: int = ordem_anunciada[cor % 4]
 			var voltas: float = (duelo.inicio_cor(cor + 1) - duelo.inicio_cor(cor)) / duelo.periodo_cor()
 			checar(is_equal_approx(voltas, 2.0 if fase < 3 and cor % 2 == 1 else 1.0), "voltas por cor")
 			if cor > 0:
@@ -220,9 +224,9 @@ func testar_duelo(chefe: BossContrafase, nave: Player) -> void:
 			checar(duelo.etapa_cor() == cor and not duelo.feixe_ativo(), "troca de cor sem tolerância")
 			duelo._physics_process(0.3)
 			checar(duelo.feixe_ativo() and duelo.etapa_cor() == cor, "ordem ou duração das cores")
-			checar(duelo.visual.pista.playing and duelo.visual.pista.stream.loop and is_equal_approx(duelo.visual.pista.pitch_scale, duelo.visual.TONS_FEIXE[cor] * Engine.time_scale), "som contínuo do feixe fora do tom da cor")
+			checar(duelo.visual.pista.playing and duelo.visual.pista.stream.loop and is_equal_approx(duelo.visual.pista.pitch_scale, duelo.visual.TONS_FEIXE[regra_esperada] * Engine.time_scale), "som contínuo do feixe fora do tom da cor")
 			for i in fase:
-				checar(duelo.visual.materiais[i].get_shader_parameter("tinta") == duelo.visual.CORES[cor], "raio com cor errada")
+				checar(duelo.visual.materiais[i].get_shader_parameter("tinta") == duelo.visual.CORES[regra_esperada], "raio com cor errada")
 			checar(chefe.get_node("Guitarra").self_modulate == tinta_original, "cor aplicada ao sprite")
 		duelo.concluir()
 		checar(not duelo.visual.pista.playing, "feixe continuou soando após o especial")

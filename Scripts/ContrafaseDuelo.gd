@@ -12,7 +12,19 @@ const VELOCIDADE_ONDA := 950.0
 const INTERVALO_ONDA := 0.085
 const ONDAS := 5
 const ESPESSURA_ONDA := 14.0
-const PRELUDIO := 1.0
+const APROXIMACAO := 1.0
+const PULSO_AVISO := 0.75
+const CORES_POR_FRASE := 4
+const ETAPAS := CORES_POR_FRASE * 2
+const PRELUDIO := APROXIMACAO + CORES_POR_FRASE * PULSO_AVISO + 0.5
+const ORDENS := [
+	[Regra.VERMELHO, Regra.VERDE, Regra.ROXO, Regra.AZUL],
+	[Regra.ROXO, Regra.VERDE, Regra.AZUL, Regra.LARANJA],
+	[Regra.AZUL, Regra.VERMELHO, Regra.LARANJA, Regra.ROXO],
+	[Regra.LARANJA, Regra.AZUL, Regra.VERDE, Regra.VERMELHO],
+	[Regra.VERDE, Regra.LARANJA, Regra.ROXO, Regra.VERMELHO],
+]
+var ordem := -1
 const TROCA_SUAVE := 0.22
 const AVISO_COR := 0.55
 const INTERVALO_DANO := 0.85
@@ -53,6 +65,7 @@ func iniciar(tipo: Golpe, fase: int, alvo: Vector2) -> void:
 	angulo_base = chefe.global_position.angle_to_point(alvo) + PI / 2
 	alcance_onda = Global.obter_retangulo_area_visivel().size.length() + 90.0
 	if golpe == Golpe.FEIXE:
+		ordem = randi_range(0, ORDENS.size() - 1) if ordem < 0 else (ordem + randi_range(1, ORDENS.size() - 1)) % ORDENS.size()
 		partida_feixe = chefe.global_position
 		centro_feixe = Global.obter_retangulo_area_visivel().get_center()
 		angulo_base = centro_feixe.angle_to_point(alvo) + PI / 2
@@ -80,6 +93,7 @@ func capturar() -> Dictionary:
 	if golpe == Golpe.FEIXE:
 		estado["partida"] = partida_feixe
 		estado["centro"] = centro_feixe
+		estado["ordem"] = ordem
 	return estado
 
 
@@ -95,6 +109,7 @@ func aplicar(dados: Dictionary) -> void:
 	if golpe == Golpe.FEIXE:
 		partida_feixe = dados["partida"]
 		centro_feixe = dados["centro"]
+		ordem = int(dados.get("ordem", 0))
 	tempo = float(dados["relogio"])
 	fase_inicial = int(dados["fase_golpe"])
 	angulo_base = float(dados["mira"])
@@ -138,7 +153,7 @@ func _physics_process(delta: float) -> void:
 func _atualizar_pose() -> void:
 	var giro := 0.0
 	if golpe == Golpe.FEIXE:
-		chefe.global_position = partida_feixe.lerp(centro_feixe, smoothstep(0.0, PRELUDIO, tempo))
+		chefe.global_position = partida_feixe.lerp(centro_feixe, smoothstep(0.0, APROXIMACAO, tempo))
 		giro = maxf(tempo - PRELUDIO, 0.0) * velocidade_angular()
 	chefe.rotation = angulo_base + giro
 
@@ -169,14 +184,18 @@ func inicio_cor(cor: int) -> float:
 func duracao() -> float:
 	if golpe == Golpe.ACORDE:
 		return CARGA + alcance_onda / VELOCIDADE_ONDA + INTERVALO_ONDA * (ONDAS - 1) + 0.15
-	return inicio_cor(5)
+	return inicio_cor(ETAPAS)
 
 
 func etapa_cor() -> int:
-	for i in range(1, 5):
+	for i in range(1, ETAPAS):
 		if tempo < inicio_cor(i):
 			return i - 1
-	return 4
+	return ETAPAS - 1
+
+
+func regra_da_etapa(etapa: int) -> int:
+	return ORDENS[ordem][etapa % CORES_POR_FRASE]
 
 
 func tempo_da_cor() -> float:
@@ -188,7 +207,7 @@ func feixe_ativo() -> bool:
 
 
 func antecipando_cor() -> bool:
-	return tempo >= PRELUDIO and etapa_cor() < 4 and tempo >= inicio_cor(etapa_cor() + 1) - AVISO_COR
+	return tempo >= PRELUDIO and etapa_cor() < ETAPAS - 1 and tempo >= inicio_cor(etapa_cor() + 1) - AVISO_COR
 
 
 func direcao_raio(indice: int) -> Vector2:
@@ -247,7 +266,7 @@ func _avancar_feixes() -> void:
 			var ponto := Geometry2D.get_closest_point_to_segment(pos, inicio, fim)
 			if not interceptados.has(alvo.get_rid()) and pos.distance_squared_to(ponto) > pow(RAIO_NAVE + MEIA_LARGURA, 2):
 				continue
-			if vulneravel(etapa_cor(), alvo.velocity.length(), alvo.especial_pronto_rede, pos.y, global_position.y):
+			if vulneravel(regra_da_etapa(etapa_cor()), alvo.velocity.length(), alvo.especial_pronto_rede, pos.y, global_position.y):
 				atingidos[alvo.get_instance_id()] = tempo + INTERVALO_DANO
 				alvo.tomar_dano(chefe.Dano * 0.65, inicio)
 
