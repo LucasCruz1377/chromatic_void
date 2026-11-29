@@ -443,7 +443,7 @@ func tomarDano(valor: float) -> void:
 		return
 
 	var dano_final := maxf(valor * bonus_marca * multiplicador_dano_recebido, 0.0)
-	Vida = maxf(Vida - dano_final, 0.0)
+	Vida = maxf(Vida - dano_final, limite_vida_apos_dano())
 	vida_alterada.emit(Vida, obter_vida_maxima_atual())
 	reproduzir_impacto(dano_final)
 	if has_meta("laco_parceiro") and Global.tempo_combate_ms() <= int(get_meta("laco_expira", 0)):
@@ -491,12 +491,16 @@ func _solicitar_dano_ao_host(valor: float) -> void:
 	tomarDano(valor)
 
 
+func limite_vida_apos_dano() -> float:
+	return 0.0
+
+
 func receber_eco_laco(valor: float) -> void:
 	if Rede.modo_multiplayer and not multiplayer.is_server():
 		return
 	if morto or valor <= 0.0:
 		return
-	Vida = maxf(Vida - valor * bonus_marca * multiplicador_dano_recebido, 0.0)
+	Vida = maxf(Vida - valor * bonus_marca * multiplicador_dano_recebido, limite_vida_apos_dano())
 	vida_alterada.emit(Vida, obter_vida_maxima_atual())
 	var cena := get_tree().current_scene
 	if is_instance_valid(cena):

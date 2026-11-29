@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dosdq04g3j70j"
+path="res://.godot/imported/Neon Distortion.mp3-446dfaacbb5a03cc3f9cc6c6ade9e832.mp3str"
+
+[deps]
+
+source_file="res://sounds/Bosses/Neon Distortion.mp3"
+dest_files=["res://.godot/imported/Neon Distortion.mp3-446dfaacbb5a03cc3f9cc6c6ade9e832.mp3str"]
+
+[params]
+
+loop=true
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4
