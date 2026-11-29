@@ -104,6 +104,7 @@ func _ready() -> void:
 			await get_tree().physics_frame
 			verificar(is_instance_valid(inimigo_setorial.visual), "inimigo setorial sem visual próprio")
 			inimigo_setorial.queue_free()
+	await verificar_ensaio(batalha)
 	var opcoes: Array[StringName] = dados_setores.sortear_opcoes(
 		batalha.setores_concluidos, batalha.setor_atual, 2
 	)
@@ -297,3 +298,45 @@ func parar_audios(raiz: Node) -> void:
 			(no as AudioStreamPlayer2D).stop()
 			(no as AudioStreamPlayer2D).stream = null
 		parar_audios(no)
+
+func verificar_ensaio(batalha: Node) -> void:
+	var centro := Global.obter_retangulo_area_visivel().get_center()
+	var trio: Array[Node2D] = []
+	var cores := {}
+	for entrada in SectorData.obter(&"contrafase").inimigos:
+		var musico = batalha.INIMIGOS[entrada[0]].instantiate()
+		batalha.add_child(musico, true)
+		musico.position = centro + Vector2.UP.rotated(trio.size() * TAU / 3) * 100
+		cores[musico.cor_setor] = true
+		musico.direcao = Vector2.RIGHT
+		match entrada[0]:
+			&"semibreve", &"semicolcheias", &"fermata":
+				trio.append(musico)
+			&"bemol", &"sustenido":
+				musico._executar()
+				var tiro = batalha.get_child(-1)
+				var y: float = tiro.position.y
+				for i in 47:
+					tiro._physics_process(1.0 / 60)
+				var sinal := 1 if entrada[0] == &"bemol" else -1
+				verificar(is_equal_approx(tiro.position.y - y, sinal * 44.0), "alteração de altura incorreta")
+				tiro.queue_free()
+				musico.queue_free()
+			&"dobrado_sustenido":
+				musico._preparar()
+				musico._executar()
+				verificar(musico.saltos == 2, "faltaram os dois saltos")
+				musico.queue_free()
+			_:
+				musico.queue_free()
+	verificar(cores.size() == 7, "os músicos não têm sete cores distintas")
+	verificar(trio[0]._formar_acorde(), "o trio não iniciou a contagem")
+	var acorde = trio[0].acorde
+	trio[1].queue_free()
+	acorde._physics_process(0.01)
+	verificar(not acorde.is_queued_for_deletion() and acorde._musico(1) == null, "o acorde não preservou a aresta restante")
+	trio[2].queue_free()
+	acorde._physics_process(0.01)
+	verificar(acorde.is_queued_for_deletion(), "um músico sozinho manteve o acorde")
+	trio[0].queue_free()
+	await get_tree().process_frame

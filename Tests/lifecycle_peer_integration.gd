@@ -59,6 +59,9 @@ func _ready() -> void:
 	# Cada processo move somente a nave que controla. Os quatro precisam
 	# observar a posição final dos três colegas antes de iniciar o combate.
 	var local := arena.call("_obter_jogador_rede", Rede.peer_local()) as Player
+	if not await verificar_ensaio_rede():
+		falhar("o acorde ou a pausa da fermata divergiu entre pilotos")
+		return
 	if not await verificar_partitura_rede():
 		falhar("a partitura não completou o solo nos quatro peers")
 		return
@@ -335,6 +338,35 @@ func _confirmar_fim() -> void:
 @rpc("authority", "call_remote", "reliable")
 func _liberar_saida() -> void:
 	saida_liberada = true
+
+
+func verificar_ensaio_rede() -> bool:
+	if papel == "host":
+		var centro := Global.obter_retangulo_area_visivel().get_center()
+		var trio: Array[Node2D] = []
+		for id in [&"clave_do", &"fermata", &"bemol"]:
+			var musico = arena.INIMIGOS[id].instantiate()
+			musico.position = centro + Vector2.UP.rotated(trio.size() * TAU / 3) * 100
+			arena.add_child(musico, true)
+			trio.append(musico)
+		trio[1]._tiro_especial(Vector2.RIGHT, 0)
+		if not trio[0]._formar_acorde():
+			return false
+	if not await esperar(func() -> bool:
+		var acorde := get_tree().get_first_node_in_group("acorde_ensaio")
+		if not acorde or acorde.tempo < 0 or not acorde._musico(2):
+			return false
+		for tiro in get_tree().get_nodes_in_group("projetil_inimigo"):
+			if tiro.scene_file_path.ends_with("TiroEnsaio.tscn") and tiro.suspenso:
+				return true
+		return false
+	):
+		return false
+	if not await esperar(func() -> bool: return not get_tree().has_group("acorde_ensaio")):
+		return false
+	if papel == "host":
+		arena.limpar_inimigos_sem_recompensa()
+	return true
 
 
 func verificar_partitura_rede() -> bool:
