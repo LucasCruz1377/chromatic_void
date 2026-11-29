@@ -2290,6 +2290,8 @@ func limpar_arena_teste() -> void:
 
 func aplicar_musica_boss(id: StringName) -> void:
 	var caminho := CAMINHO_LOTUS_DANCE if id == &"flor_equinocio" else CAMINHO_BATALHA_BOSS
+	if id == &"contrafase":
+		caminho = "res://sounds/Bosses/Neon Distortion.mp3"
 	var faixa: AudioStream = null
 	if ResourceLoader.exists(caminho):
 		faixa = load(caminho) as AudioStream

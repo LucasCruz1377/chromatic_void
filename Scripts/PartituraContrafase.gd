@@ -8,6 +8,7 @@ const COLCHEIA = preload("res://Assets/Bosses/Contrafase/colcheia.svg")
 const SEMINIMA = preload("res://Assets/Bosses/Contrafase/seminima.svg")
 const CLAVE = preload("res://Assets/Bosses/Contrafase/clave_sol.svg")
 const CORDA = preload("res://sounds/Bosses/contrafase_corda.wav")
+const FAIXA = preload("res://sounds/Bosses/Neon Distortion.mp3")
 const BUMBO = preload("res://sounds/Bosses/contrafase_bumbo.wav")
 const TINTAS := [Color("#ff9ccc"), Color("#dac1ff"), Color("#8bebed"), Color("#ffce88")]
 const ROSA := Color("#f285bb")
@@ -32,7 +33,6 @@ var vozes: Array[AudioStreamPlayer] = []
 var indices_vozes := [-1, -1, -1]
 var bumbo: AudioStreamPlayer
 var musica: AudioStreamPlayer2D
-var volume_anterior := 0.0
 var nota_soando := -1
 var ultimo_grave := -1
 var atingidos: Dictionary = {}
@@ -74,9 +74,11 @@ func iniciar(numero: int, fase: int, pos: Vector2, dano_nota: float, instante: f
 	protegido_ate.clear()
 	if is_instance_valid(owner) and is_instance_valid(owner.get_parent()):
 		musica = owner.get_parent().get_node_or_null("tocarmusica") as AudioStreamPlayer2D
+	if not is_instance_valid(musica) and is_instance_valid(get_tree().current_scene):
+		musica = get_tree().current_scene.get_node_or_null("tocarmusica") as AudioStreamPlayer2D
 	if is_instance_valid(musica):
-		volume_anterior = musica.volume_db
-		musica.volume_db -= 26.0
+		musica.stream = FAIXA
+		musica.play(Frase.SOLOS[fase - 1] + tempo)
 	ativa = true
 	show()
 	set_physics_process(true)
@@ -102,7 +104,7 @@ func _exit_tree() -> void:
 
 func _restaurar_musica() -> void:
 	if is_instance_valid(musica):
-		musica.volume_db = volume_anterior
+		musica.pitch_scale = 1.0
 	musica = null
 
 
@@ -123,6 +125,14 @@ func _physics_process(delta: float) -> void:
 	var ajuste := clampf(ajuste_relogio, -delta * 0.16, delta * 0.16)
 	ajuste_relogio -= ajuste
 	tempo = minf(tempo + delta + ajuste, frase.duracao + RETORNO)
+	var velocidade := maxf(Engine.time_scale, 0.01)
+	if is_instance_valid(musica) and musica.stream == FAIXA and musica.playing:
+		var esperado: float = Frase.SOLOS[volta - 1] + tempo
+		var posicao := musica.get_playback_position() + AudioServer.get_time_since_last_mix() * musica.pitch_scale
+		var desvio := esperado - posicao
+		if absf(desvio) > 0.15:
+			musica.seek(esperado)
+		musica.pitch_scale = velocidade * (1.0 + clampf(desvio * 0.5, -0.04, 0.04))
 	var autoridade := not Rede.modo_multiplayer or multiplayer.is_server()
 	if tempo < 0.0 or tempo >= frase.duracao:
 		if is_in_group(&"partitura_ativa"):
@@ -151,9 +161,9 @@ func _tocar_frase() -> void:
 		if restante <= 0.00001 or tocando >= vozes.size():
 			continue
 		var voz := vozes[tocando]
-		var pitch := Frase.pitch(Frase.altura(nota, idade, volta))
+		var pitch := pow(2.0, (frase.tons[i] + Frase.altura(nota, idade, volta) - Frase.grau_base(nota, volta)) / 12.0)
 		voz.pitch_scale = maxf(0.01, pitch * Engine.time_scale)
-		voz.volume_db = -5.0 - tocando * 4.0 + linear_to_db(clampf(restante / 0.055, 0.01, 1.0))
+		voz.volume_db = -15.0 - tocando * 4.0 + linear_to_db(clampf(restante / 0.055, 0.01, 1.0))
 		if indices_vozes[tocando] != i:
 			voz.play(idade * pitch)
 		indices_vozes[tocando] = i

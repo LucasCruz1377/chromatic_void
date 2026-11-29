@@ -11,46 +11,57 @@ var notas: Array[Vector4] = []
 var graves: Array[float] = []
 const PASSAGEM := Vector2(5.8, 7.1)
 const RAIO_NAVE := 13.5
-# Degraus da melodia: sobe em pares, segura o topo e volta pelo outro lado.
-const LINHAS := [0, 0, 1, 1, 2, 2, 3, 4, 4, 3, 3, 2, 2, 1, 1, 0]
-# Graus diatônicos desde ré4, em semitons relativos à amostra de mi4.
-const SEMITONS: Array[int] = [-2, 0, 1, 3, 5, 7, 8, 10, 12, 13, 15]
+const BATIDA := 60.0 / 160.0
+const SOLOS := [48.0, 96.0, 144.0]
+# Ataques da guitarra em semicolcheias de cada compasso, seguidos dos
+# intervalos em semitons acima de ré. O terceiro compasso varia a cada solo.
+const ATAQUES := [[0, 3, 4, 9, 11, 14], [0, 6, 8, 12], [], [0, 4, 8, 10]]
+const TONS := [[7, 7, 12, 10, 7, 6], [7, 3, 5, 0], [], [10, 7, 6, 7]]
+const CORRIDA := [0, 3, 5, 6, 7, 10, 12, 15, 14, 12, 10, 7, 6, 5, 3, 0]
+var tons: Array[int] = []
 
 
 func _init(fase: int) -> void:
 	janela = [Vector2(1, 2), Vector2(0.75, 1.5), Vector2(0.5, 1)][fase - 1]
-	entrada = janela.y + 0.35
-	duracao = 12.0
+	batida = BATIDA
+	entrada = ceilf(janela.y / batida) * batida
+	duracao = 32 * batida
 	travessia = [1.35, 1.10, 0.86][fase - 1]
-	var passos: int = [28, 36, 44][fase - 1]
-	# Reserva a travessia da última nota e a animação de retorno no mesmo relógio.
-	batida = (duracao - entrada - travessia - 0.45) / (0.5 * (passos - 1))
-	var i := 0
-	while i < passos:
-		var grau := float(LINHAS[i % LINHAS.size()] * 2)
-		var articulacao := Articulacao.RETA
-		if fase == 3 and i % 16 == 5:
-			articulacao = Articulacao.BEND
-		elif fase >= 2 and i % 8 == 2:
-			articulacao = Articulacao.VIBRATO
-		var sustentada := articulacao == Articulacao.BEND
-		var nota := Vector4(i * 0.5, grau, 1.0 if sustentada else 0.5, articulacao)
-		var chegada := inicio(nota.x)
-		if chegada >= PASSAGEM.y or chegada + travessia + cauda(nota) <= PASSAGEM.x:
-			if i % 8 == 0:
-				# Acordes retos ocupam apenas um lado. A outra metade recebe a resposta.
-				var lado := 0 if (i / 8) % 2 == 0 else 8
-				var sentido := 1 if lado == 0 else -1
-				var vozes := 3 if fase >= 2 and i % 16 == 8 else 2
-				for j in vozes:
-					notas.append(Vector4(nota.x, lado + sentido * j * 2, 0.5, Articulacao.RETA))
-			else:
-				notas.append(nota)
-		i += 2 if sustentada else 1
-	if fase == 2:
-		graves = [5.0, 13.0]
-	elif fase == 3:
-		graves = [2.0, 5.0, 8.0, 15.0, 17.0, 20.0]
+	for compasso in 8:
+		if compasso == 4:
+			continue
+		var linha := compasso % 4
+		var passos: Array = ATAQUES[linha]
+		var alturas: Array = TONS[linha]
+		if linha == 2:
+			passos = range(0, 16, [4, 2, 1][fase - 1])
+			alturas = CORRIDA
+		for i in passos.size():
+			var passo: int = passos[i]
+			var pulso := compasso * 4.0 + passo * 0.25
+			var t := inicio(pulso)
+			var tom: int = alturas[passo if linha == 2 else i]
+			var grau := clampi(roundi(tom / 3.75) * 2, 0, 8)
+			var tipo := Articulacao.RETA
+			if fase == 3 and linha == 1 and passo == 0:
+				tipo = Articulacao.BEND
+			elif fase >= 2 and linha != 2 and i == 1:
+				tipo = Articulacao.VIBRATO
+			var nota := Vector4(pulso, grau, 1.0 if tipo == Articulacao.BEND else 0.25, tipo)
+			var fim := t + travessia + cauda(nota)
+			if t < entrada or fim > duracao - 0.45 or (t < PASSAGEM.y and fim > PASSAGEM.x):
+				continue
+			notas.append(nota)
+			tons.append(tom)
+			if passo == 0 and linha != 2 and tipo == Articulacao.RETA:
+				var direcao := -2 if grau >= 4 else 2
+				for voz in range(1, 3 if fase >= 2 else 2):
+					notas.append(Vector4(pulso, grau + direcao * voz, 0.25, tipo))
+					tons.append(tom - 12)
+	if fase >= 2:
+		graves = [8.0, 24.0]
+	if fase == 3:
+		graves.append_array([26.0, 28.0])
 
 
 static func escala_nota(area: Rect2) -> float:
@@ -59,11 +70,11 @@ static func escala_nota(area: Rect2) -> float:
 
 
 func aviso(nota: Vector4) -> float:
-	return lerpf(janela.x, janela.y, fmod(nota.x * 2.0, 5.0) / 4.0)
+	return lerpf(janela.x, janela.y, fmod(nota.x * 4.0, 5.0) / 4.0)
 
 
 func inicio(pulso: float) -> float:
-	return entrada + pulso * batida
+	return pulso * batida
 
 
 static func grau_base(nota: Vector4, volta: int) -> float:
@@ -78,13 +89,6 @@ static func altura(nota: Vector4, idade: float, volta: int) -> float:
 		Articulacao.VIBRATO:
 			return grau + sin(idade * TAU / 0.54) * smoothstep(0.0, 0.10, idade) * 0.95
 	return grau
-
-
-static func pitch(grau: float) -> float:
-	var indice := clampf(grau + 1.0, 0.0, SEMITONS.size() - 1.0)
-	var inteiro := floori(indice)
-	var tom := lerpf(SEMITONS[inteiro], SEMITONS[mini(inteiro + 1, SEMITONS.size() - 1)], indice - inteiro)
-	return pow(2.0, tom / 12.0)
 
 
 static func fundo_caixa(area: Rect2) -> float:

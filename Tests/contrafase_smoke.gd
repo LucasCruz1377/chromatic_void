@@ -28,11 +28,12 @@ func _ready() -> void:
 		checar(is_equal_approx(part.duracao, 12.0), "solo fora da duração esperada")
 		print("Solo fase %d: %.2f s, %d notas" % [etapa, part.duracao, part.notas.size()])
 		var ultima := part.notas[-1]
-		checar(is_equal_approx(part.inicio(ultima.x) + part.travessia + part.cauda(ultima) + 0.45, 12.0), "última nota fora do solo")
+		checar(part.inicio(ultima.x) + part.travessia + part.cauda(ultima) + 0.45 <= 12.001, "última nota fora do solo")
 		var acordes := {}
 		for evento in part.notas:
 			var t := part.inicio(evento.x)
 			checar(t >= Frase.PASSAGEM.y or t + part.travessia + part.cauda(evento) <= Frase.PASSAGEM.x, "nota ou cauda invadiu a passagem")
+			checar(is_equal_approx(t / 0.09375, roundf(t / 0.09375)), "nota fora da grade de 160 BPM")
 			var cordas: Array = acordes.get(evento.x, [])
 			checar(evento.y not in cordas, "acorde sobreposto")
 			cordas.append(evento.y)
@@ -68,6 +69,8 @@ func _ready() -> void:
 			chefe.receber_eco_laco(100000)
 		else:
 			chefe.tomarDano(100000)
+		checar(arena.tocarmusica.stream == palco.FAIXA and arena.tocarmusica.playing, "trilha do solo ausente")
+		checar(absf(arena.tocarmusica.get_playback_position() - (Frase.SOLOS[numero - 1] - palco.SAIDA)) < 0.12, "trecho musical errado")
 		checar(palco.ativa and chefe.volta == numero, "marco não disparou em ordem")
 		checar(is_equal_approx(chefe.Vida / chefe.obter_vida_maxima_atual(), 1.0 - numero * 0.25), "golpe pulou o marco")
 		if numero < 3:
@@ -93,11 +96,17 @@ func _ready() -> void:
 	palco.tempo = -0.001
 	palco._physics_process(1.0 / 60)
 	checar(palco.is_in_group(&"partitura_ativa"), "pauta não começou após a saída")
-	var nota := palco.frase.notas[6]
+	var nota := Vector4.ZERO
+	var vibrato := Vector4.ZERO
+	for evento in palco.frase.notas:
+		if evento.w == Frase.Articulacao.BEND:
+			nota = evento
+		if evento.w == Frase.Articulacao.VIBRATO:
+			vibrato = evento
 	var a := palco.frase.ponto(palco.area, nota, 0.1, 1)
 	var b := palco.frase.ponto(palco.area, nota, 0.45, 1)
 	checar(b.x < a.x and b.y < a.y, "o bend perdeu o sentido")
-	var vibrato := palco.frase.notas[3]
+
 	var linha := Frase.grau_base(vibrato, 1)
 	checar(Frase.altura(vibrato, 0.135, 1) > linha and Frase.altura(vibrato, 0.405, 1) < linha, "vibrato sem oscilação")
 	var idade := 0.7
