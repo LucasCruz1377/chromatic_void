@@ -54,11 +54,16 @@ func _ready() -> void:
 		chefe._sortear_rajada()
 		var total := chefe.claves_restantes
 		checar(total >= 2 and total <= 4, "rajada fora do intervalo")
-		var primeiro := chefe.clave.numero
+		var primeiro := chefe.numero_clave
 		for tiro in total:
 			chefe.Mover(chefe.tempo_ataque + 0.001)
-			checar(chefe.clave.numero == primeiro + tiro + 1, "clave ausente na rajada")
-			checar(chefe.tempo_ataque >= chefe.clave.FIM, "clave seria cortada pelo próximo disparo")
+			checar(chefe.numero_clave == primeiro + tiro + 1, "clave ausente na rajada")
+			checar(is_equal_approx(chefe.tempo_ataque, [1.25, 0.8, 0.5][etapa - 1]), "cadência errada")
+			var atual = chefe.claves[chefe.numero_clave % chefe.claves.size()]
+			checar(atual.centro().distance_to(nave.global_position) < 0.01, "clave não mirou na nave")
+			if tiro > 0:
+				var anterior = chefe.claves[(chefe.numero_clave - 1) % chefe.claves.size()]
+				checar(anterior.visible and anterior.numero != atual.numero, "clave anterior interrompida")
 		chefe.Mover(chefe.tempo_ataque + 0.001)
 		checar(chefe.duelo.golpe != chefe.duelo.Golpe.LIVRE, "especial ausente após a rajada")
 		chefe.duelo.concluir()

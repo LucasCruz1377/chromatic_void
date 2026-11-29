@@ -4,7 +4,7 @@ const Frase = preload("res://Scripts/FraseContrafase.gd")
 const PAR = preload("res://Assets/Bosses/Contrafase/par_colcheias.svg")
 const CLAVE = preload("res://Assets/Bosses/Contrafase/clave_fa.svg")
 const VOO := 0.72
-const DISTANCIA := 190.0
+var distancia := 190.0
 const FIM := 2.4
 var idade := FIM
 var origem := Vector2.ZERO
@@ -20,8 +20,9 @@ func _ready() -> void:
 	hide()
 
 
-func disparar(pos: Vector2, alvo: Vector2) -> void:
-	numero += 1
+func disparar(pos: Vector2, alvo: Vector2, id: int) -> void:
+	numero = id
+	distancia = maxf(24.0, pos.distance_to(alvo))
 	origem = pos
 	direcao = pos.direction_to(alvo)
 	if direcao.is_zero_approx():
@@ -40,7 +41,7 @@ func encerrar() -> void:
 
 
 func capturar() -> Array:
-	return [numero, idade, origem, direcao] if idade < FIM else []
+	return [numero, idade, origem, direcao, distancia] if idade < FIM else []
 
 
 func aplicar(estado: Array) -> void:
@@ -52,13 +53,14 @@ func aplicar(estado: Array) -> void:
 	numero = nova
 	origem = estado[2]
 	direcao = estado[3]
+	distancia = float(estado[4])
 	visible = idade < FIM
 	set_physics_process(visible)
 	queue_redraw()
 
 
 func centro() -> Vector2:
-	return origem + direcao * DISTANCIA
+	return origem + direcao * distancia
 
 
 func fragmento(i: int, t: float) -> Vector2:

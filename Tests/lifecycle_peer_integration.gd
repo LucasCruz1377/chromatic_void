@@ -355,7 +355,10 @@ func verificar_partitura_rede() -> bool:
 	if not await esperar(func() -> bool: return not palco.ativa and chefe.visible, palco.frase.duracao + 2.0):
 		return false
 	if not await esperar(func() -> bool:
-		return chefe.clave.numero >= 1 and chefe.clave.visible and chefe.clave.idade > chefe.clave.VOO
+		for tiro in chefe.claves:
+			if tiro.numero >= 1 and tiro.visible and tiro.idade > tiro.VOO:
+				return true
+		return false
 	):
 		return false
 	if papel == "host":

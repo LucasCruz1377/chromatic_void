@@ -1,12 +1,14 @@
 extends BossMensal
 class_name BossContrafase
 
-const INTERVALOS_CLAVE := [3.4, 2.9, 2.5]
+const INTERVALOS_CLAVE := [1.25, 0.8, 0.5]
 
 @onready var partitura: PartituraContrafase = $Palco/Partitura
 @onready var silhueta: CollisionPolygon2D = $Silhueta
 @onready var duelo = $Duelo
-var clave := preload("res://Scripts/ClaveContrafase.gd").new()
+const Clave = preload("res://Scripts/ClaveContrafase.gd")
+var claves: Array[Clave] = []
+var numero_clave := 0
 const MARCOS := [0.75, 0.50, 0.25]
 var claves_restantes := 0
 var ultimo_especial := -1
@@ -18,8 +20,12 @@ var mascara_solida := 0
 
 func _ready() -> void:
 	super._ready()
-	clave.add_to_group(&"visual_boss_local")
-	add_child(clave)
+	# Um espaço extra cobre a ordem de processamento no tick de expiração.
+	for i in ceili(Clave.FIM / INTERVALOS_CLAVE.min()) + 1:
+		var tiro := Clave.new()
+		tiro.add_to_group(&"visual_boss_local")
+		add_child(tiro)
+		claves.append(tiro)
 	camada_solida = collision_layer
 	mascara_solida = collision_mask
 	if not Rede.modo_multiplayer or multiplayer.is_server():
@@ -39,7 +45,8 @@ func Mover(delta: float) -> void:
 		if tempo_ataque > 0.0:
 			return
 		if claves_restantes > 0:
-			clave.disparar(global_position, player.global_position)
+			numero_clave += 1
+			claves[numero_clave % claves.size()].disparar(global_position, player.global_position, numero_clave)
 			claves_restantes -= 1
 			tempo_ataque = INTERVALOS_CLAVE[fase - 1]
 			_enviar_estado_defesas_rede()
@@ -55,7 +62,7 @@ func Mover(delta: float) -> void:
 
 func _sortear_rajada() -> void:
 	claves_restantes = randi_range(2, 4)
-	tempo_ataque = 1.0
+	tempo_ataque = INTERVALOS_CLAVE[fase - 1]
 
 
 func limite_vida_apos_dano() -> float:
@@ -71,7 +78,8 @@ func iniciar_partitura() -> void:
 		return
 	if duelo.golpe != duelo.Golpe.LIVRE:
 		duelo.concluir()
-	clave.encerrar()
+	for tiro in claves:
+		tiro.encerrar()
 	volta += 1
 	velocity = Vector2.ZERO
 	partitura.iniciar(volta, volta, global_position, Dano * 0.38, -partitura.SAIDA, global_rotation)
@@ -141,8 +149,12 @@ func obter_cor_feedback() -> Color:
 
 
 func _capturar_estado_defesas_rede() -> Dictionary:
+	var ativos := []
+	for tiro in claves:
+		if tiro.idade < Clave.FIM:
+			ativos.append(tiro.capturar())
 	return {
-		"duelo": duelo.capturar(), "clave": clave.capturar(),
+		"duelo": duelo.capturar(), "claves": ativos,
 		"fase": fase, "volta": volta, "solo": partitura.ativa, "tempo": partitura.tempo,
 		"pose": partitura.pose, "origem": partitura.origem, "dano": partitura.dano,
 	}
@@ -151,7 +163,15 @@ func _capturar_estado_defesas_rede() -> Dictionary:
 func _aplicar_estado_defesas_rede(dados: Dictionary) -> void:
 	if not dados.has("solo"):
 		return
-	clave.aplicar(dados.get("clave", []))
+	var presentes := {}
+	for estado in dados.get("claves", []):
+		var id := int(estado[0])
+		claves[id % claves.size()].aplicar(estado)
+		numero_clave = maxi(numero_clave, id)
+		presentes[id] = true
+	for tiro in claves:
+		if tiro.visible and not presentes.has(tiro.numero):
+			tiro.encerrar()
 	if dados.has("duelo"):
 		duelo.aplicar(dados["duelo"])
 	var nova_volta := int(dados["volta"])
