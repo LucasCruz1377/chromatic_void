@@ -1,0 +1,28 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MusicoContrafase.gd" id="1"]
+
+[ext_resource type="Texture2D" path="res://Assets/Ensaio/ClaveDo.svg" id="2"]
+
+[sub_resource type="CircleShape2D" id="1"]
+radius = 24.0
+
+[node name="ClaveDo" type="CharacterBody2D" groups=["inimigo", "musico_contrafase"]]
+collision_layer = 4
+collision_mask = 15
+script = ExtResource("1")
+figura = 6
+cor_setor = Color(1.0, 0.8784, 0.6392, 1)
+intervalo_acao = 2.8
+VidaMaxima = 32
+pontos_base = 600
+ValorXP = 5
+Dano = 11.0
+Velocidade = 110.0
+
+[node name="Simbolo" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+scale = Vector2(1.35, 1.35)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("1")

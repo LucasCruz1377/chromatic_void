@@ -33,6 +33,14 @@ const INIMIGOS: Dictionary = {
 	&"prisma_amparo": preload("res://Entities/InimigoPrismaAmparo.tscn"),
 	&"satelite_berco": preload("res://Entities/InimigoSateliteBerco.tscn"),
 	&"pulso_solar": preload("res://Entities/InimigoPulsoSolar.tscn"),
+	&"semibreve": preload("res://Entities/MusicoSemibreve.tscn"),
+	&"semicolcheias": preload("res://Entities/MusicoSemicolcheias.tscn"),
+	&"fermata": preload("res://Entities/MusicoFermata.tscn"),
+	&"bemol": preload("res://Entities/MusicoBemol.tscn"),
+	&"sustenido": preload("res://Entities/MusicoSustenido.tscn"),
+	&"dobrado_sustenido": preload("res://Entities/MusicoDobradoSustenido.tscn"),
+	&"clave_fa": preload("res://Entities/MusicoClaveFa.tscn"),
+	&"clave_do": preload("res://Entities/MusicoClaveDo.tscn"),
 	&"fita_violeta": preload("res://Entities/InimigoFitaVioleta.tscn"),
 	&"no_flutuante": preload("res://Entities/InimigoNoFlutuante.tscn"),
 	&"eco_sonoro": preload("res://Entities/InimigoEcoSonoro.tscn"),
@@ -440,6 +448,8 @@ func _configurar_spawners_multiplayer() -> void:
 	for cena in BOSSES.values():
 		world_spawner.add_spawnable_scene((cena as PackedScene).resource_path)
 	for caminho in [
+		"res://Entities/TiroEnsaio.tscn",
+		"res://Entities/AcordeEnsaio.tscn",
 		"res://Entities/AsteroideBonus.tscn",
 		"res://Entities/ProjetilInimigo.tscn",
 		"res://Entities/FragmentoReciclavel.tscn",
@@ -2028,12 +2038,16 @@ func escolher_tipo_inimigo(nivel: int) -> PackedScene:
 	var peso_total := 0.0
 	for entrada in composicao:
 		var identificador := StringName(entrada[0])
+		if entrada.size() > 2 and nivel < proximo_nivel_boss - INTERVALO_BOSS + int(entrada[2]):
+			continue
 		if not INIMIGOS.has(identificador):
 			continue
 		var limite_especie := 2 if identificador in [
 			&"centelha_guia", &"elo_dourado", &"prisma_amparo",
-			&"satelite_berco", &"no_flutuante", &"satelite_coroa"
+			&"clave_do", &"fermata", &"satelite_berco", &"no_flutuante", &"satelite_coroa"
 		] else 4
+		if identificador in [&"clave_do", &"clave_fa"]:
+			limite_especie = 1
 		var cena_inimigo := INIMIGOS[identificador] as PackedScene
 		var preview := cena_inimigo.instantiate() as InimigoBase
 		if not is_instance_valid(preview):
@@ -2048,6 +2062,8 @@ func escolher_tipo_inimigo(nivel: int) -> PackedScene:
 		elegiveis.append([cena_inimigo, peso])
 		peso_total += peso
 	if elegiveis.is_empty() or peso_total <= 0.0:
+		if setor_atual == &"contrafase":
+			return INIMIGOS[&"semibreve"]
 		return INIMIGOS[&"seguidor"]
 	var alvo := randf() * peso_total
 	for entrada in elegiveis:
@@ -2269,7 +2285,7 @@ func _mostrar_intro_boss(id: StringName) -> void:
 func limpar_inimigos_sem_recompensa() -> void:
 	if Rede.modo_multiplayer and not multiplayer.is_server():
 		return
-	for grupo in [&"inimigo", &"boss", &"projetil_inimigo", &"residuo_pet0", &"minion_pet0"]:
+	for grupo in [&"inimigo", &"boss", &"acorde_ensaio", &"projetil_inimigo", &"residuo_pet0", &"minion_pet0"]:
 		for node in get_tree().get_nodes_in_group(grupo):
 			if not node.is_queued_for_deletion():
 				node.queue_free()

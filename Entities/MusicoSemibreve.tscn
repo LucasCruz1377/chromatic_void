@@ -1,0 +1,44 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://Scripts/MusicoContrafase.gd" id="1"]
+
+[ext_resource type="Texture2D" path="res://Assets/Ensaio/Semibreve.svg" id="2"]
+
+[sub_resource type="CircleShape2D" id="1"]
+radius = 17.0
+
+[node name="Semibreve" type="CharacterBody2D" groups=["inimigo", "musico_contrafase"]]
+collision_layer = 4
+collision_mask = 15
+script = ExtResource("1")
+figura = 0
+cor_setor = Color(0.9647, 0.7255, 0.9804, 1)
+intervalo_acao = 2.8
+VidaMaxima = 4
+Dano = 11.0
+Velocidade = 150.0
+
+[node name="Simbolo" type="Sprite2D" parent="."]
+texture = ExtResource("2")
+scale = Vector2(0.88, 0.88)
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("1")
+
+[node name="Halo" type="Line2D" parent="."]
+visible = false
+width = 19.0
+default_color = Color(0.91, 0.46, 0.86, 0.22)
+antialiased = true
+
+[node name="Filamento" type="Line2D" parent="."]
+visible = false
+width = 3.0
+default_color = Color(1, 0.86, 0.98, 1)
+antialiased = true
+
+[node name="Harmonico" type="Line2D" parent="."]
+visible = false
+width = 2.5
+default_color = Color(1, 0.55, 0.88, 1)
+antialiased = true

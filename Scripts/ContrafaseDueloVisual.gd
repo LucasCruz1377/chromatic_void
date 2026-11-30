@@ -85,15 +85,15 @@ func atualizar() -> void:
 
 
 func _atualizar_raios() -> void:
-	var regra: int = duelo.etapa_cor()
+	var regra: int = duelo.regra_da_etapa(duelo.etapa_cor())
 	var tinta: Color = CORES[regra]
 	var intensidade := 1.0 if duelo.feixe_ativo() else 0.48
 	if duelo.antecipando_cor():
-		var progresso: float = (duelo.tempo - duelo.inicio_cor(regra + 1) + duelo.AVISO_COR) / duelo.AVISO_COR
+		var progresso: float = (duelo.tempo - duelo.inicio_cor(duelo.etapa_cor() + 1) + duelo.AVISO_COR) / duelo.AVISO_COR
 		intensidade -= 0.18 * sin(PI * progresso)
 	for i in raios.size():
 		var linha := raios[i]
-		linha.visible = i < duelo.fase_inicial
+		linha.visible = duelo.tempo >= duelo.PRELUDIO and i < duelo.fase_inicial
 		if not linha.visible:
 			continue
 		linha.set_point_position(0, to_local(duelo.origem_raio(i)))
@@ -109,7 +109,7 @@ func _sonorizar_feixe() -> void:
 	if duelo.tempo < duelo.PRELUDIO:
 		return
 	var passo: int = duelo.etapa_cor()
-	pista.pitch_scale = TONS_FEIXE[passo] * Engine.time_scale
+	pista.pitch_scale = TONS_FEIXE[duelo.regra_da_etapa(passo)] * Engine.time_scale
 	pista.volume_db = lerpf(-27.0, -16.0, smoothstep(0, duelo.TROCA_SUAVE, duelo.tempo_da_cor()))
 	if not pista.playing:
 		pista.play()
@@ -180,8 +180,28 @@ func _desenhar_onda(centro: Vector2) -> void:
 		draw_arc(centro, raio, -PI / 2 - angulo, -PI / 2 + angulo, 72, tinta, 4.2 - i * 0.38, true)
 
 
+func _desenhar_aviso_feixe() -> void:
+	var t: float = duelo.tempo - duelo.APROXIMACAO
+	if t < 0 or t >= duelo.CORES_POR_FRASE * duelo.PULSO_AVISO:
+		return
+	var etapa := floori(t / duelo.PULSO_AVISO)
+	var idade := fmod(t, duelo.PULSO_AVISO) / float(duelo.PULSO_AVISO)
+	var tinta: Color = CORES[duelo.regra_da_etapa(etapa)]
+	var centro: Vector2 = duelo.PONTA
+	var alpha := 1.0 - smoothstep(0.60, 1.0, idade)
+	for i in 18:
+		var eixo := Vector2.from_angle(TAU * i / 18.0 + etapa * 0.37)
+		var pos := centro + eixo * (9.0 + idade * (62.0 + i % 3 * 12.0))
+		draw_circle(pos, 8.0 - idade * 3.0, Color(tinta, alpha * 0.30))
+		draw_circle(pos, 4.5 - idade, Color(tinta, alpha))
+	draw_arc(centro, 7.0 + idade * 30.0, 0, TAU, 40, Color(tinta, alpha), 3.0, true)
+
+
 func _desenhar_feixe() -> void:
-	var regra: int = duelo.etapa_cor()
+	if duelo.tempo < duelo.PRELUDIO:
+		_desenhar_aviso_feixe()
+		return
+	var regra: int = duelo.regra_da_etapa(duelo.etapa_cor())
 	var ponta: Vector2 = duelo.PONTA
 	var tinta: Color = CORES[regra]
 	draw_circle(ponta, 8.0, Color(tinta, 0.4))

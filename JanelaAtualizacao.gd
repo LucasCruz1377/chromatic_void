@@ -33,7 +33,7 @@ func _ready() -> void:
 	hide()
 
 	UpdateManager.update_available.connect(_mostrar_atualizacao)
-	UpdateManager.update_check_finished.connect(_on_verificacao_sem_atualizacao)
+	UpdateManager.update_check_finished.connect(_on_verificacao_concluida)
 	UpdateManager.update_check_failed.connect(_on_verificacao_falhou)
 	UpdateManager.update_download_started.connect(_on_download_started)
 	UpdateManager.update_download_progress.connect(_on_download_progress)
@@ -95,8 +95,9 @@ func _mostrar_auxilio_verificacao(erro: String) -> void:
 	botao_atualizar.call_deferred("grab_focus")
 
 
-func _on_verificacao_sem_atualizacao() -> void:
-	# Fecha qualquer aviso antigo quando a versão instalada já é a mais recente.
+func _on_verificacao_concluida() -> void:
+	if not UpdateManager.latest_version.is_empty():
+		return
 	modo_falha_verificacao = false
 	tentativas_verificacao = 0
 	hide()

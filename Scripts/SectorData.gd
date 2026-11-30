@@ -68,17 +68,22 @@ const DADOS: Dictionary = {
 		]
 	},
 	&"contrafase": {
-		"nome": "CONTRAFASE",
+		"nome": "ENSAIO DE GARAGEM",
 		"subtitulo": "AGOSTO LILÁS",
-		"descricao": "Um riff percorre as cinco linhas da arena.",
+		"descricao": "Cinco músicos armam o acorde. Derrube a clave de dó para interromper a execução.",
 		"usar_fundo_original": false,
 		"cor_fundo": Color(0.026, 0.008, 0.038, 1.0),
 		"cor_destaque": Color(0.82, 0.48, 1.0, 1.0),
 		"simbolo": "♪",
 		"boss": &"contrafase",
 		"inimigos": [
-			[&"fita_violeta", 2.4], [&"no_flutuante", 1.8],
-			[&"eco_sonoro", 1.5], [&"lamina_iris", 1.2], [&"casulo_prismatico", 1.0]
+			[&"semibreve", 2, 0],
+			[&"semicolcheias", 2, 1],
+			[&"fermata", 1.1, 2],
+			[&"bemol", 1.5, 3],
+			[&"sustenido", 1.5, 3],
+			[&"dobrado_sustenido", 1, 6],
+			[&"clave_do", 1.35, 3], [&"clave_fa", 0.8, 5]
 		]
 	}
 }
