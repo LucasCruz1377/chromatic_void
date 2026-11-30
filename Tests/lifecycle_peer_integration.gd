@@ -11,8 +11,13 @@ var concluido := false
 var saida_liberada := false
 var confirmacoes_fim: Dictionary = {}
 var confirmacoes_preservacao: Dictionary = {}
+var acordes_recebidos: Dictionary = {}
 
 var ensaios_concluidos: Dictionary = {}
+
+@rpc("any_peer", "call_remote", "reliable")
+func _confirmar_acorde_recebido() -> void:
+	acordes_recebidos[multiplayer.get_remote_sender_id()] = true
 
 @rpc("any_peer", "call_remote", "reliable")
 func _confirmar_ensaio() -> void:
@@ -345,56 +350,91 @@ func _liberar_saida() -> void:
 	saida_liberada = true
 
 
+
 func verificar_ensaio_rede() -> bool:
+	var quinteto: Array[Node2D] = []
+
 	if papel == "host":
 		var centro := Global.obter_retangulo_area_visivel().get_center()
-		var quinteto: Array[Node2D] = []
+
 		for id in [&"clave_do", &"fermata", &"bemol", &"clave_fa", &"bemol"]:
 			var musico = arena.INIMIGOS[id].instantiate()
 			musico.position = centro + Vector2.UP.rotated(quinteto.size() * TAU / 5) * 100
 			arena.add_child(musico, true)
 			quinteto.append(musico)
-		quinteto[1]._tiro_especial(Vector2.RIGHT, 0)
-		quinteto[3]._executar()
+
 		if not quinteto[0]._formar_acorde():
+			push_error("Host não conseguiu formar o acorde")
 			return false
+
+	# Aguarda a replicação do acorde e dos músicos.
 	if not await esperar(func() -> bool:
 		var acorde := get_tree().get_first_node_in_group("acorde_ensaio")
-		if not acorde or acorde.tempo < 0 or not acorde._musico(4):
+		return acorde != null and acorde._musico(4) != null
+	):
+		push_error("Ensaio: acorde ou músicos não replicados")
+		return false
+
+	if papel != "host":
+		_confirmar_acorde_recebido.rpc_id(1)
+	else:
+		if not await esperar(func() -> bool:
+			return acordes_recebidos.size() == 3
+		):
+			push_error("Ensaio: clientes não confirmaram o acorde")
 			return false
+
+		quinteto[1]._tiro_especial(Vector2.RIGHT, 0)
+		quinteto[3]._executar()
+
+	# Verifica a suspensão da Fermata separadamente.
+	if not await esperar(func() -> bool:
 		for tiro in get_tree().get_nodes_in_group("projetil_inimigo"):
 			if tiro.scene_file_path.ends_with("TiroEnsaio.tscn") and tiro.tipo == 0 and tiro.suspenso:
 				return true
 		return false
 	):
+		push_error("Ensaio: suspensão da Fermata não replicada")
 		return false
+
+	# Verifica as cifras.
 	if not await esperar(func() -> bool:
 		for tiro in get_tree().get_nodes_in_group("projetil_inimigo"):
-			if tiro.scene_file_path.ends_with("TiroEnsaio.tscn") and tiro.tipo == 4 and tiro.cifra in ["F","A","C"]:
+			if tiro.scene_file_path.ends_with("TiroEnsaio.tscn") and tiro.tipo == 4 and tiro.cifra in ["F", "A", "C"]:
 				return true
 		return false
 	):
-		push_error("A clave de fá não replicou as cifras")
+		push_error("Ensaio: cifras não replicadas")
 		return false
+
+	# Verifica a ativação do acorde.
 	if not await esperar(func() -> bool:
 		var acorde := get_tree().get_first_node_in_group("acorde_ensaio")
 		return acorde != null and acorde.acesos.has(1)
 	):
-		push_error("O quinteto não ativou a área de dano")
+		push_error("Ensaio: área de dano não ativada")
 		return false
-	if not await esperar(func() -> bool: return not get_tree().has_group("acorde_ensaio")):
+
+	# Aguarda o encerramento do acorde.
+	if not await esperar(func() -> bool:
+		return not get_tree().has_group("acorde_ensaio")
+	):
+		push_error("Ensaio: acorde não terminou")
 		return false
+
 	if papel != "host":
 		_confirmar_ensaio.rpc_id(1)
 	else:
 		if not await esperar(func() -> bool:
 			return ensaios_concluidos.size() == 3
 		):
+			push_error("Ensaio: clientes não confirmaram conclusão")
 			return false
 
 		arena.limpar_inimigos_sem_recompensa()
 
 	return true
+
 
 
 func verificar_partitura_rede() -> bool:
