@@ -9,7 +9,7 @@
 **Jogo colorido inspirado em _Asteroids (1979) — Atari_**
 
 [![Godot 4.7](https://img.shields.org/badge/Godot-4.7-478CBF?logo=godot-engine&logoColor=white)](https://godotengine.org)
-[![Versão](https://img.shields.io/badge/Versão-0.7.9-7B5FFF)](https://github.com/LucasCruz1377/chromatic_void/releases)
+[![Versão](https://img.shields.io/badge/Versão-0.12.1-7B5FFF)](https://github.com/LucasCruz1377/chromatic_void/releases)
 [![Status](https://img.shields.io/badge/Status-em%20desenvolvimento-orange)]()
 [![GitHub Release](https://img.shields.io/github/v/release/LucasCruz1377/chromatic_void?include_prereleases)](https://github.com/LucasCruz1377/chromatic_void/releases)
 
