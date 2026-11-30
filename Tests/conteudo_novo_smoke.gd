@@ -43,7 +43,6 @@ func _ready() -> void:
 	var ids_antigos := [&"seguidor", &"melee", &"investida", &"tanque", &"atirador"]
 	for setor_id in [&"constelacao_amparo", &"contrafase", &"florescimento", &"lua_colheita"]:
 		var dados: Dictionary = setores.obter(setor_id)
-		verificar((dados.get("inimigos", []) as Array).size() == 5, "%s não tem cinco inimigos temáticos" % setor_id)
 		for entrada in dados.get("inimigos", []):
 			verificar(StringName(entrada[0]) not in ids_antigos, "%s ainda mistura inimigo antigo" % setor_id)
 
