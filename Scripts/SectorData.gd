@@ -70,7 +70,7 @@ const DADOS: Dictionary = {
 	&"contrafase": {
 		"nome": "ENSAIO DE GARAGEM",
 		"subtitulo": "AGOSTO LILÁS",
-		"descricao": "Os músicos ensaiam em trio. Derrube um deles para quebrar o acorde.",
+		"descricao": "Cinco músicos armam o acorde. Derrube a clave de dó para interromper a execução.",
 		"usar_fundo_original": false,
 		"cor_fundo": Color(0.026, 0.008, 0.038, 1.0),
 		"cor_destaque": Color(0.82, 0.48, 1.0, 1.0),
@@ -83,7 +83,7 @@ const DADOS: Dictionary = {
 			[&"bemol", 1.5, 3],
 			[&"sustenido", 1.5, 3],
 			[&"dobrado_sustenido", 1, 6],
-			[&"clave_do", 1, 4]
+			[&"clave_do", 1.35, 3], [&"clave_fa", 0.8, 5]
 		]
 	}
 }

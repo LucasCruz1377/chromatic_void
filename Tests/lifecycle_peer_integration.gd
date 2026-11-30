@@ -343,24 +343,39 @@ func _liberar_saida() -> void:
 func verificar_ensaio_rede() -> bool:
 	if papel == "host":
 		var centro := Global.obter_retangulo_area_visivel().get_center()
-		var trio: Array[Node2D] = []
-		for id in [&"clave_do", &"fermata", &"bemol"]:
+		var quinteto: Array[Node2D] = []
+		for id in [&"clave_do", &"fermata", &"bemol", &"clave_fa", &"bemol"]:
 			var musico = arena.INIMIGOS[id].instantiate()
-			musico.position = centro + Vector2.UP.rotated(trio.size() * TAU / 3) * 100
+			musico.position = centro + Vector2.UP.rotated(quinteto.size() * TAU / 5) * 100
 			arena.add_child(musico, true)
-			trio.append(musico)
-		trio[1]._tiro_especial(Vector2.RIGHT, 0)
-		if not trio[0]._formar_acorde():
+			quinteto.append(musico)
+		quinteto[1]._tiro_especial(Vector2.RIGHT, 0)
+		quinteto[3]._executar()
+		if not quinteto[0]._formar_acorde():
 			return false
 	if not await esperar(func() -> bool:
 		var acorde := get_tree().get_first_node_in_group("acorde_ensaio")
-		if not acorde or acorde.tempo < 0 or not acorde._musico(2):
+		if not acorde or acorde.tempo < 0 or not acorde._musico(4):
 			return false
 		for tiro in get_tree().get_nodes_in_group("projetil_inimigo"):
-			if tiro.scene_file_path.ends_with("TiroEnsaio.tscn") and tiro.suspenso:
+			if tiro.scene_file_path.ends_with("TiroEnsaio.tscn") and tiro.tipo == 0 and tiro.suspenso:
 				return true
 		return false
 	):
+		return false
+	if not await esperar(func() -> bool:
+		for tiro in get_tree().get_nodes_in_group("projetil_inimigo"):
+			if tiro.scene_file_path.ends_with("TiroEnsaio.tscn") and tiro.tipo == 4 and tiro.cifra in ["F","A","C"]:
+				return true
+		return false
+	):
+		push_error("A clave de fá não replicou as cifras")
+		return false
+	if not await esperar(func() -> bool:
+		var acorde := get_tree().get_first_node_in_group("acorde_ensaio")
+		return acorde != null and acorde.acesos.has(1)
+	):
+		push_error("O quinteto não ativou a área de dano")
 		return false
 	if not await esperar(func() -> bool: return not get_tree().has_group("acorde_ensaio")):
 		return false

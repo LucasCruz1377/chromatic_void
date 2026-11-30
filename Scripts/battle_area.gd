@@ -39,6 +39,7 @@ const INIMIGOS: Dictionary = {
 	&"bemol": preload("res://Entities/MusicoBemol.tscn"),
 	&"sustenido": preload("res://Entities/MusicoSustenido.tscn"),
 	&"dobrado_sustenido": preload("res://Entities/MusicoDobradoSustenido.tscn"),
+	&"clave_fa": preload("res://Entities/MusicoClaveFa.tscn"),
 	&"clave_do": preload("res://Entities/MusicoClaveDo.tscn"),
 	&"fita_violeta": preload("res://Entities/InimigoFitaVioleta.tscn"),
 	&"no_flutuante": preload("res://Entities/InimigoNoFlutuante.tscn"),
@@ -2045,6 +2046,8 @@ func escolher_tipo_inimigo(nivel: int) -> PackedScene:
 			&"centelha_guia", &"elo_dourado", &"prisma_amparo",
 			&"clave_do", &"fermata", &"satelite_berco", &"no_flutuante", &"satelite_coroa"
 		] else 4
+		if identificador in [&"clave_do", &"clave_fa"]:
+			limite_especie = 1
 		var cena_inimigo := INIMIGOS[identificador] as PackedScene
 		var preview := cena_inimigo.instantiate() as InimigoBase
 		if not is_instance_valid(preview):

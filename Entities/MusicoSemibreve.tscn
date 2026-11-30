@@ -24,3 +24,21 @@ scale = Vector2(0.88, 0.88)
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
 shape = SubResource("1")
+
+[node name="Halo" type="Line2D" parent="."]
+visible = false
+width = 19.0
+default_color = Color(0.91, 0.46, 0.86, 0.22)
+antialiased = true
+
+[node name="Filamento" type="Line2D" parent="."]
+visible = false
+width = 3.0
+default_color = Color(1, 0.86, 0.98, 1)
+antialiased = true
+
+[node name="Harmonico" type="Line2D" parent="."]
+visible = false
+width = 2.5
+default_color = Color(1, 0.55, 0.88, 1)
+antialiased = true

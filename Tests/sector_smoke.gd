@@ -299,44 +299,81 @@ func parar_audios(raiz: Node) -> void:
 			(no as AudioStreamPlayer2D).stream = null
 		parar_audios(no)
 
+class AlvoEnsaio extends Node2D:
+	var vivo := true
+	var impactos := 0
+
+	func tomar_dano(_valor: float, _origem: Vector2) -> void:
+		impactos += 1
+
+
 func verificar_ensaio(batalha: Node) -> void:
 	var centro := Global.obter_retangulo_area_visivel().get_center()
-	var trio: Array[Node2D] = []
+	var grupo: Array[Node2D] = []
 	var cores := {}
 	for entrada in SectorData.obter(&"contrafase").inimigos:
 		var musico = batalha.INIMIGOS[entrada[0]].instantiate()
-		batalha.add_child(musico, true)
-		musico.position = centro + Vector2.UP.rotated(trio.size() * TAU / 3) * 100
+		musico.position = centro + Vector2.UP.rotated(grupo.size() * TAU / 8) * 120
+		batalha.add_child(musico,true)
 		cores[musico.cor_setor] = true
+		grupo.append(musico)
 		musico.direcao = Vector2.RIGHT
 		match entrada[0]:
-			&"semibreve", &"semicolcheias", &"fermata":
-				trio.append(musico)
-			&"bemol", &"sustenido":
-				musico._executar()
-				var tiro = batalha.get_child(-1)
-				var y: float = tiro.position.y
-				for i in 47:
-					tiro._physics_process(1.0 / 60)
-				var sinal := 1 if entrada[0] == &"bemol" else -1
-				verificar(is_equal_approx(tiro.position.y - y, sinal * 44.0), "alteração de altura incorreta")
-				tiro.queue_free()
-				musico.queue_free()
-			&"dobrado_sustenido":
+			&"semibreve":
 				musico._preparar()
+				musico.direcao = Vector2.RIGHT
+				var ponta: Vector2 = musico._ponta_feixe()
+				verificar(absf(ponta.x - Global.obter_retangulo_area_visivel().end.x) < 3, "feixe encurtado")
+			&"bemol", &"sustenido", &"clave_fa":
+				var antes: int = batalha.get_child_count()
 				musico._executar()
-				verificar(musico.saltos == 2, "faltaram os dois saltos")
-				musico.queue_free()
-			_:
-				musico.queue_free()
-	verificar(cores.size() == 7, "os músicos não têm sete cores distintas")
-	verificar(trio[0]._formar_acorde(), "o trio não iniciou a contagem")
-	var acorde = trio[0].acorde
-	trio[1].queue_free()
-	acorde._physics_process(0.01)
-	verificar(not acorde.is_queued_for_deletion() and acorde._musico(1) == null, "o acorde não preservou a aresta restante")
-	trio[2].queue_free()
-	acorde._physics_process(0.01)
-	verificar(acorde.is_queued_for_deletion(), "um músico sozinho manteve o acorde")
-	trio[0].queue_free()
+				var total: int = batalha.get_child_count() - antes
+				verificar(total == (2 if entrada[0] == &"bemol" else 3), "vozes ausentes")
+				for i in total:
+					var tiro = batalha.get_child(antes+i)
+					if entrada[0] == &"clave_fa":
+						verificar(tiro.cifra == ["F","A","C"][i], "tríade de fá incorreta")
+					tiro.queue_free()
+	verificar(cores.size() == 8, "paleta incompleta")
+	var regente = grupo[6]
+	var anterior := -1
+	var padroes := {}
+	var alvo := AlvoEnsaio.new()
+	batalha.add_child(alvo)
+	alvo.add_to_group("player")
+	var semibreve = grupo[0]
+	var limites := Global.obter_retangulo_area_visivel()
+	semibreve.position = Vector2(limites.position.x + 20, centro.y)
+	alvo.position = Vector2(limites.end.x - 20, centro.y)
+	semibreve.direcao = Vector2.RIGHT
+	semibreve._executar()
+	semibreve.Mover(0.01)
+	verificar(alvo.impactos == 1, "a ponta do raio não atingiu a nave")
+	semibreve.sustentacao = 0
+	for tipo in 5:
+		verificar(regente._formar_acorde(), "regente não reuniu quinteto")
+		var acorde = regente.acorde
+		verificar(acorde.caminhos.size() == 5 and acorde.tipo != anterior, "seleção do acorde inválida")
+		anterior = acorde.tipo
+		acorde.tipo = tipo
+		acorde.tempo = acorde.AVISO + acorde.BATIDA * 2.7
+		acorde._compor()
+		verificar(acorde.acesos.has(1), "acorde sem colisão ativa")
+		padroes[hash(acorde.segmentos)] = true
+		var segmento: int = acorde.acesos.find(1)
+		if segmento >= 0:
+			alvo.position = acorde.segmentos[2 * segmento].lerp(acorde.segmentos[2 * segmento + 1], 0.5)
+			var antes := alvo.impactos
+			acorde._physics_process(0)
+			verificar(alvo.impactos == antes + 1, "a área acesa não causou dano")
+		verificar(is_equal_approx(regente.multiplicador_dano_recebido,0.45), "defesa ausente")
+		acorde.free()
+		verificar(is_equal_approx(regente.multiplicador_dano_recebido,1), "defesa persistiu")
+	verificar(padroes.size() == 5, "padrões repetidos")
+	for musico in grupo:
+		if musico != regente:
+			musico.queue_free()
+	verificar(not regente._formar_acorde(), "acorde com músicos insuficientes")
+	regente.queue_free()
+	alvo.free()
 	await get_tree().process_frame
