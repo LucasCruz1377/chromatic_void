@@ -12,6 +12,11 @@ var saida_liberada := false
 var confirmacoes_fim: Dictionary = {}
 var confirmacoes_preservacao: Dictionary = {}
 
+var ensaios_concluidos: Dictionary = {}
+
+@rpc("any_peer", "call_remote", "reliable")
+func _confirmar_ensaio() -> void:
+	ensaios_concluidos[multiplayer.get_remote_sender_id()] = true
 
 func _ready() -> void:
 	for argumento in OS.get_cmdline_user_args():
@@ -379,8 +384,16 @@ func verificar_ensaio_rede() -> bool:
 		return false
 	if not await esperar(func() -> bool: return not get_tree().has_group("acorde_ensaio")):
 		return false
-	if papel == "host":
+	if papel != "host":
+		_confirmar_ensaio.rpc_id(1)
+	else:
+		if not await esperar(func() -> bool:
+			return ensaios_concluidos.size() == 3
+		):
+			return false
+
 		arena.limpar_inimigos_sem_recompensa()
+
 	return true
 
 
@@ -399,7 +412,7 @@ func verificar_partitura_rede() -> bool:
 		return false
 	if not await esperar(func() -> bool: return palco.nota_soando >= 0 and palco.tempo > 1.4):
 		return false
-	if not await esperar(func() -> bool: return not palco.ativa and chefe.visible, palco.frase.duracao + 2.0):
+	if not await esperar(func() -> bool: return not palco.ativa and chefe.visible, palco.frase.duracao + 10.0):
 		return false
 	if not await esperar(func() -> bool:
 		for tiro in chefe.claves:
