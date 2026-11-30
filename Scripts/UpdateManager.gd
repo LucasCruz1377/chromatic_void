@@ -40,6 +40,7 @@ var http_request: HTTPRequest
 
 func _ready() -> void:
 	http_request = HTTPRequest.new()
+	http_request.use_threads = true
 	http_request.timeout = REQUEST_TIMEOUT
 	add_child(http_request)
 	http_request.request_completed.connect(_on_release_request_completed)
@@ -91,10 +92,15 @@ func _on_release_request_completed(
 		return
 
 	var resposta = JSON.parse_string(body.get_string_from_utf8())
-	var versao_itch := selecionar_versao_itch(resposta, current_version)
-	if resposta == null or not resposta is Dictionary:
+	if (
+		not resposta is Dictionary
+		or not resposta.get("latest") is String
+		or _analisar_versao(resposta.latest).is_empty()
+		or _analisar_versao(current_version).is_empty()
+	):
 		update_check_failed.emit(tr("O servidor retornou uma versão inválida."))
 		return
+	var versao_itch := selecionar_versao_itch(resposta, current_version)
 	if versao_itch.is_empty():
 		update_check_finished.emit()
 		return
@@ -180,6 +186,8 @@ func _versao_eh_mais_nova(nova_versao: String, versao_atual: String) -> bool:
 
 func _analisar_versao(versao: String) -> Dictionary:
 	var texto := versao.strip_edges().trim_prefix("v")
+	if texto.is_empty():
+		return {}
 	var partes := texto.split("-")
 	var numeros := partes[0].split(".")
 	if numeros.size() != 3:
