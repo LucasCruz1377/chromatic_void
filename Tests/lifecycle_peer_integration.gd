@@ -622,11 +622,11 @@ func todos_chegaram() -> bool:
 	return true
 
 
-func esperar(condicao: Callable, limite := 12.0) -> bool:
+func esperar(condicao: Callable, limite := 30.0) -> bool:
 	while limite > 0.0:
 		if condicao.call():
 			return true
-		await get_tree().create_timer(0.05).timeout
+		await get_tree().create_timer(0.05,true,false,true).timeout
 		limite -= 0.05
 	return false
 
