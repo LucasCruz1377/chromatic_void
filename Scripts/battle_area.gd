@@ -2763,9 +2763,6 @@ func aplicar_setor(id: StringName) -> void:
 	fundo_setor.visible = not usar_original
 	rotulo_setor.visible = not usar_original
 	fundo_setor.color = dados.get("cor_fundo", Color(0.004, 0.006, 0.022))
-	rotulo_setor.text = tr("%s  •  PRÓXIMO BOSS: LVL %d") % [
-		tr(str(dados.get("nome", "SETOR"))), proximo_nivel_boss
-	]
 	var cor: Color = dados.get("cor_destaque", Color.WHITE)
 	cor.a = 0.76
 	rotulo_setor.add_theme_color_override("font_color", cor)
