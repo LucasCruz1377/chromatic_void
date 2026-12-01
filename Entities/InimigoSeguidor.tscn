@@ -10,6 +10,7 @@ resource_local_to_scene = true
 shader = ExtResource("2_ddwlx")
 shader_parameter/brilho_base = 0.06
 shader_parameter/brightness = 0.0
+shader_parameter/freeze_amount = 0.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_fjgg4"]
 radius = 16.0

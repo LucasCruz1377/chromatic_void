@@ -14,7 +14,7 @@ func capturar(jogador: Player, retrato: Texture2D) -> void:
 		var modelo := MonthlyCatalog.encontrar(jogador.modelo_visual_nave)
 		adicionar("SKIN", modelo.get("nome", str(jogador.modelo_visual_nave)), retrato, jogador.obter_cor_personalizacao())
 		if jogador.arma_monthly.is_empty():
-			adicionar("ARMA", "ARMA PADRÃO", preload("res://Assets/UpgradeDano.png"), Color("#f4aa52"))
+			adicionar("ARMA", "ARMA PADRÃO", preload("res://Assets/UpgradeDano.svg"), Color("#f4aa52"))
 		else:
 			adicionar_catalogo(jogador.arma_monthly, "ARMA")
 		var habilidade := jogador.HabilidadeEquipada

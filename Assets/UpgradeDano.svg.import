@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://2qrsst6sl885"
-path="res://.godot/imported/UpgradeCadencia.png-7050943f887b0f5231d79be279d64987.ctex"
+uid="uid://duchyrbgcw18x"
+path="res://.godot/imported/UpgradeDano.svg-761a86d1fb11e82807a578973ba76d56.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/UpgradeCadencia.png"
-dest_files=["res://.godot/imported/UpgradeCadencia.png-7050943f887b0f5231d79be279d64987.ctex"]
+source_file="res://Assets/UpgradeDano.svg"
+dest_files=["res://.godot/imported/UpgradeDano.svg-761a86d1fb11e82807a578973ba76d56.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=4.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false

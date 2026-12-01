@@ -97,7 +97,6 @@ alignment = 1
 
 [node name="Start" parent="CanvasLayer/CaixaMenu2" unique_id=1661321070 instance=ExtResource("2_3sat0")]
 layout_mode = 2
-text = "B_START"
 
 [node name="Start2" parent="CanvasLayer/CaixaMenu2/Start" unique_id=767019499 instance=ExtResource("3_jstqx")]
 scale_amount = Vector2(1.2, 1.2)

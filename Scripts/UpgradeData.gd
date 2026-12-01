@@ -23,7 +23,7 @@ const DADOS: Dictionary = {
 	&"dano_calibrado": {
 		"nome": "DANO CALIBRADO",
 		"descricao": "Seus tiros causam mais dano.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "ARMA",
 		"raridade": "COMUM",
 		"cor": Color(1.0, 0.35, 0.28),
@@ -36,7 +36,7 @@ const DADOS: Dictionary = {
 	&"cadencia": {
 		"nome": "CÂMARA ACELERADA",
 		"descricao": "Sua nave dispara mais rápido.",
-		"icone": "res://Assets/UpgradeCadencia.png",
+		"icone": "res://Assets/UpgradeCadencia.svg",
 		"categoria": "ARMA",
 		"raridade": "COMUM",
 		"cor": Color(1.0, 0.72, 0.2),
@@ -49,7 +49,7 @@ const DADOS: Dictionary = {
 	&"blindagem": {
 		"nome": "BLINDAGEM VIVA",
 		"descricao": "Sua nave ganha mais vida máxima.",
-		"icone": "res://Assets/UpgradeVida.png",
+		"icone": "res://Assets/UpgradeVida.svg",
 		"categoria": "CASCO",
 		"raridade": "COMUM",
 		"cor": Color(0.35, 1.0, 0.58),
@@ -62,7 +62,7 @@ const DADOS: Dictionary = {
 	&"propulsao": {
 		"nome": "PROPULSÃO VETORIAL",
 		"descricao": "Sua nave acelera e se move mais rápido.",
-		"icone": "res://Assets/UpgradeVelocidade.png",
+		"icone": "res://Assets/UpgradeVelocidade.svg",
 		"categoria": "MOBILIDADE",
 		"raridade": "COMUM",
 		"cor": Color(0.3, 0.86, 1.0),
@@ -75,7 +75,7 @@ const DADOS: Dictionary = {
 	&"tiro_duplo": {
 		"nome": "NÚCLEO PRISMÁTICO",
 		"descricao": "Dispara tiros paralelos mais fracos. Bloqueia outros estilos.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "ESTILO DE TIRO • PRISMA",
 		"raridade": "INCOMUM",
 		"cor": Color(1.0, 0.38, 0.7),
@@ -90,7 +90,7 @@ const DADOS: Dictionary = {
 	&"tiro_triplo": {
 		"nome": "FORMAÇÃO TRIDENTE",
 		"descricao": "Adiciona um tiro central, mas reduz o dano de cada projétil.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "ESTILO PRISMA • EVOLUÇÃO",
 		"raridade": "RARA",
 		"cor": Color(0.82, 0.38, 1.0),
@@ -105,7 +105,7 @@ const DADOS: Dictionary = {
 	&"leque_prismatico": {
 		"nome": "LEQUE PRISMÁTICO",
 		"descricao": "Dispara mais projéteis em um leque maior.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "ESTILO PRISMA • EVOLUÇÃO",
 		"raridade": "RARA",
 		"cor": Color(0.65, 0.3, 1.0),
@@ -120,7 +120,7 @@ const DADOS: Dictionary = {
 	&"calibre_pesado": {
 		"nome": "NÚCLEO DE IMPACTO",
 		"descricao": "Seus tiros ficam maiores, mais fortes e mais lentos. Bloqueia outros estilos.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "ESTILO DE TIRO • IMPACTO",
 		"raridade": "INCOMUM",
 		"cor": Color(1.0, 0.5, 0.22),
@@ -135,7 +135,7 @@ const DADOS: Dictionary = {
 	&"perfuracao": {
 		"nome": "PONTA PERFURANTE",
 		"descricao": "Seus tiros pesados atravessam mais inimigos.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "ESTILO IMPACTO • EVOLUÇÃO",
 		"raridade": "INCOMUM",
 		"cor": Color(1.0, 0.64, 0.2),
@@ -150,7 +150,7 @@ const DADOS: Dictionary = {
 	&"fragmentacao": {
 		"nome": "NÚCLEO DE ESTILHAÇOS",
 		"descricao": "Seus tiros se partem ao atingir inimigos. Bloqueia outros estilos.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "ESTILO DE TIRO • ESTILHAÇOS",
 		"raridade": "RARA",
 		"cor": Color(1.0, 0.24, 0.45),
@@ -165,7 +165,7 @@ const DADOS: Dictionary = {
 	&"mira_gravitacional": {
 		"nome": "NÚCLEO PREDADOR",
 		"descricao": "Seus tiros perseguem inimigos, mas perdem dano. Bloqueia outros estilos.",
-		"icone": "res://Assets/UpgradeAgilidade.png",
+		"icone": "res://Assets/UpgradeAgilidade.svg",
 		"categoria": "ESTILO DE TIRO • PREDADOR",
 		"raridade": "RARA",
 		"cor": Color(0.42, 0.72, 1.0),
@@ -180,7 +180,7 @@ const DADOS: Dictionary = {
 	&"ricochete": {
 		"nome": "NÚCLEO DE RICOCHETE",
 		"descricao": "Seus tiros rebatem nas bordas da arena. Bloqueia outros estilos.",
-		"icone": "res://Assets/UpgradeAgilidade.png",
+		"icone": "res://Assets/UpgradeAgilidade.svg",
 		"categoria": "ESTILO DE TIRO • RICOCHETE",
 		"raridade": "INCOMUM",
 		"cor": Color(0.28, 1.0, 0.92),
@@ -195,7 +195,7 @@ const DADOS: Dictionary = {
 	&"formacao_convergente": {
 		"nome": "FORMAÇÃO CONVERGENTE",
 		"descricao": "Seus tiros convergem à frente da nave.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "ESTILO PRISMA • EVOLUÇÃO",
 		"raridade": "RARA",
 		"cor": Color(1.0, 0.34, 0.76),
@@ -210,7 +210,7 @@ const DADOS: Dictionary = {
 	&"onda_impacto": {
 		"nome": "ONDA DE IMPACTO",
 		"descricao": "Seus tiros pesados explodem e atingem inimigos próximos.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "ESTILO IMPACTO • EVOLUÇÃO",
 		"raridade": "RARA",
 		"cor": Color(1.0, 0.55, 0.18),
@@ -225,7 +225,7 @@ const DADOS: Dictionary = {
 	&"ressonancia_borda": {
 		"nome": "RESSONÂNCIA DE BORDA",
 		"descricao": "Seus tiros ganham dano a cada ricochete.",
-		"icone": "res://Assets/UpgradeAgilidade.png",
+		"icone": "res://Assets/UpgradeAgilidade.svg",
 		"categoria": "ESTILO RICOCHETE • EVOLUÇÃO",
 		"raridade": "RARA",
 		"cor": Color(0.22, 1.0, 0.88),
@@ -240,7 +240,7 @@ const DADOS: Dictionary = {
 	&"predacao_gravitacional": {
 		"nome": "PREDAÇÃO GRAVITACIONAL",
 		"descricao": "Seus tiros perseguem melhor e causam mais dano.",
-		"icone": "res://Assets/UpgradeAgilidade.png",
+		"icone": "res://Assets/UpgradeAgilidade.svg",
 		"categoria": "ESTILO PREDADOR • EVOLUÇÃO",
 		"raridade": "RARA",
 		"cor": Color(0.38, 0.66, 1.0),
@@ -255,7 +255,7 @@ const DADOS: Dictionary = {
 	&"estilhacos_predadores": {
 		"nome": "ESTILHAÇOS PREDADORES",
 		"descricao": "Seus fragmentos ficam mais fortes e seguem os inimigos.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "ESTILO ESTILHAÇOS • EVOLUÇÃO",
 		"raridade": "RARA",
 		"cor": Color(1.0, 0.24, 0.58),
@@ -270,7 +270,7 @@ const DADOS: Dictionary = {
 	&"vetor_ofensivo": {
 		"nome": "VETOR OFENSIVO",
 		"descricao": "Mover sua nave mais rápido aumenta o dano dos tiros.",
-		"icone": "res://Assets/UpgradeVelocidade.png",
+		"icone": "res://Assets/UpgradeVelocidade.svg",
 		"categoria": "PASSIVO • PILOTAGEM",
 		"raridade": "INCOMUM",
 		"cor": Color(0.22, 0.9, 1.0),
@@ -283,7 +283,7 @@ const DADOS: Dictionary = {
 	&"casco_regenerativo": {
 		"nome": "CASCO REGENERATIVO",
 		"descricao": "Sua nave regenera vida após ficar um tempo sem sofrer dano.",
-		"icone": "res://Assets/UpgradeVida.png",
+		"icone": "res://Assets/UpgradeVida.svg",
 		"categoria": "PASSIVO • CASCO",
 		"raridade": "INCOMUM",
 		"cor": Color(0.34, 1.0, 0.62),
@@ -295,20 +295,20 @@ const DADOS: Dictionary = {
 	},
 	&"precisao_critica": {
 		"nome": "PRECISÃO CRÍTICA", "descricao": "Seus tiros acertam golpes críticos com mais frequência.",
-		"icone": "res://Assets/UpgradeCadencia.png", "categoria": "COMBATE • CRÍTICO",
+		"icone": "res://Assets/UpgradeCadencia.svg", "categoria": "COMBATE • CRÍTICO",
 		"raridade": "INCOMUM", "cor": Color(1.0, 0.75, 0.2), "max_nivel": 3,
 		"peso": 0.7, "tipo": TIPO_SINERGIA, "requisitos": {}, "tags": [&"arma", &"critico"]
 	},
 	&"impacto_critico": {
 		"nome": "IMPACTO CRÍTICO", "descricao": "Seus acertos críticos causam mais dano.",
-		"icone": "res://Assets/UpgradeDano.png", "categoria": "COMBATE • CRÍTICO",
+		"icone": "res://Assets/UpgradeDano.svg", "categoria": "COMBATE • CRÍTICO",
 		"raridade": "RARA", "cor": Color(1.0, 0.5, 0.2), "max_nivel": 3,
 		"peso": 0.5, "tipo": TIPO_SINERGIA, "requisitos": {&"precisao_critica": 1}, "tags": [&"arma", &"critico"]
 	},
 	&"reacao_adrenal": {
 		"nome": "REAÇÃO ADRENAL",
 		"descricao": "Sofrer dano faz sua nave disparar mais rápido por um tempo.",
-		"icone": "res://Assets/UpgradeAgilidade.png",
+		"icone": "res://Assets/UpgradeAgilidade.svg",
 		"categoria": "PASSIVO • DEFESA",
 		"raridade": "INCOMUM",
 		"cor": Color(1.0, 0.35, 0.48),
@@ -321,7 +321,7 @@ const DADOS: Dictionary = {
 	&"fluxo_habilidade": {
 		"nome": "FLUXO DA HABILIDADE",
 		"descricao": "Sua habilidade recarrega mais rápido.",
-		"icone": "res://Assets/UpgradeCadencia.png",
+		"icone": "res://Assets/UpgradeCadencia.svg",
 		"categoria": "HABILIDADE",
 		"raridade": "COMUM",
 		"cor": Color(0.35, 0.72, 1.0),
@@ -334,7 +334,7 @@ const DADOS: Dictionary = {
 	&"overdrive_habilidade": {
 		"nome": "RESSONÂNCIA ARMADA",
 		"descricao": "Usar sua habilidade aumenta o dano e a cadência por um tempo.",
-		"icone": "res://Assets/UpgradeCadencia.png",
+		"icone": "res://Assets/UpgradeCadencia.svg",
 		"categoria": "HABILIDADE + ARMA",
 		"raridade": "RARA",
 		"cor": Color(0.25, 0.82, 1.0),
@@ -347,7 +347,7 @@ const DADOS: Dictionary = {
 	&"conversor_impacto": {
 		"nome": "CONVERSOR DE IMPACTO",
 		"descricao": "Acertar inimigos ajuda a recarregar sua habilidade.",
-		"icone": "res://Assets/UpgradeCadencia.png",
+		"icone": "res://Assets/UpgradeCadencia.svg",
 		"categoria": "HABILIDADE + PROJÉTIL",
 		"raridade": "INCOMUM",
 		"cor": Color(0.24, 0.92, 1.0),
@@ -360,7 +360,7 @@ const DADOS: Dictionary = {
 	&"nova_ativacao": {
 		"nome": "NOVA DE ATIVAÇÃO",
 		"descricao": "Usar sua habilidade lança tiros ao redor da nave.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "HABILIDADE + PROJÉTIL",
 		"raridade": "RARA",
 		"cor": Color(0.95, 0.38, 1.0),
@@ -373,7 +373,7 @@ const DADOS: Dictionary = {
 	&"escudo_fase": {
 		"nome": "ESCUDO DE FASE",
 		"descricao": "Usar sua habilidade protege sua nave por um instante.",
-		"icone": "res://Assets/UpgradeVida.png",
+		"icone": "res://Assets/UpgradeVida.svg",
 		"categoria": "HABILIDADE + CASCO",
 		"raridade": "RARA",
 		"cor": Color(0.35, 1.0, 0.8),
@@ -386,7 +386,7 @@ const DADOS: Dictionary = {
 	&"tempestade_prismatica": {
 		"nome": "TEMPESTADE PRISMÁTICA",
 		"descricao": "Dispara mais tiros e mais rápido, com projéteis mais lentos.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "SUPERMOD",
 		"raridade": "SUPERMOD",
 		"cor": Color(1.0, 0.25, 0.82),
@@ -401,7 +401,7 @@ const DADOS: Dictionary = {
 	&"singularidade": {
 		"nome": "COLAPSO DE SINGULARIDADE",
 		"descricao": "Seus tiros ficam enormes, perfurantes e perseguem inimigos, mas ficam mais lentos.",
-		"icone": "res://Assets/UpgradeDano.png",
+		"icone": "res://Assets/UpgradeDano.svg",
 		"categoria": "SUPERMOD",
 		"raridade": "SUPERMOD",
 		"cor": Color(0.45, 0.35, 1.0),
@@ -416,7 +416,7 @@ const DADOS: Dictionary = {
 	&"reator_sincronizado": {
 		"nome": "REATOR SINCRONIZADO",
 		"descricao": "Amplia a nova e a sobrecarga da arma, mas sua habilidade recarrega mais devagar.",
-		"icone": "res://Assets/UpgradeCadencia.png",
+		"icone": "res://Assets/UpgradeCadencia.svg",
 		"categoria": "SUPERMOD",
 		"raridade": "SUPERMOD",
 		"cor": Color(0.25, 0.95, 1.0),

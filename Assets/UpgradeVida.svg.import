@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bo40o23csup87"
-path="res://.godot/imported/UpgradeAgilidade.png-c2c11f2b3cf5d2b451ddc2ecc3e96e2b.ctex"
+uid="uid://dr8dy3qnm6m8b"
+path="res://.godot/imported/UpgradeVida.svg-726956e04213aae1f26ca0db4326a4ab.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://Assets/UpgradeAgilidade.png"
-dest_files=["res://.godot/imported/UpgradeAgilidade.png-c2c11f2b3cf5d2b451ddc2ecc3e96e2b.ctex"]
+source_file="res://Assets/UpgradeVida.svg"
+dest_files=["res://.godot/imported/UpgradeVida.svg-726956e04213aae1f26ca0db4326a4ab.ctex"]
 
 [params]
 
@@ -38,3 +38,6 @@ process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
 detect_3d/compress_to=1
+svg/scale=4.0
+editor/scale_with_editor_scale=false
+editor/convert_colors_with_editor_theme=false
