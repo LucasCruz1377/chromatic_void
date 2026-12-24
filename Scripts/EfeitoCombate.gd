@@ -10,6 +10,8 @@ enum Tipo {
 	RASTRO,
 }
 
+static var _textura_particula: Texture2D
+
 var tipo := Tipo.ACERTO
 var cor := Color.WHITE
 var intensidade := 1.0
@@ -17,7 +19,9 @@ var duracao := 0.22
 var tempo := 0.0
 var direcao := Vector2.RIGHT
 var semente := 0
-var tempo_ate_redesenho := 0.0
+var anel: Line2D
+var anel_secundario: Line2D
+var particulas: GPUParticles2D
 
 
 static func criar(
@@ -32,27 +36,33 @@ static func criar(
 ) -> EfeitoCombate:
 	if not is_instance_valid(pai):
 		return null
+	var limite := 90 if Global.dispositivo_mobile() else 180
+	var existentes := pai.get_tree().get_nodes_in_group("efeito_combate_descartavel").size()
+	if existentes >= limite:
+		if tipo_efeito == Tipo.RASTRO or existentes >= limite + 24:
+			return null
+
 	var efeito := EfeitoCombate.new()
 	efeito.add_to_group("efeito_combate_descartavel")
 	efeito.tipo = tipo_efeito
 	efeito.cor = cor_efeito
-	efeito.intensidade = maxf(intensidade_efeito, 0.2)
-	efeito.direcao = direcao_efeito.normalized()
+	efeito.intensidade = clampf(intensidade_efeito, 0.2, 2.2)
+	efeito.direcao = direcao_efeito.normalized() if direcao_efeito.length_squared() > 0.001 else Vector2.RIGHT
 	efeito.semente = randi() if semente_efeito < 0 else semente_efeito
 	match tipo_efeito:
 		Tipo.MORTE:
-			efeito.duracao = 0.42
+			efeito.duracao = 0.48
 		Tipo.DANO_PLAYER:
-			efeito.duracao = 0.38
+			efeito.duracao = 0.36
 		Tipo.AVISO:
-			efeito.duracao = 0.46
+			efeito.duracao = 0.42
 		Tipo.RASTRO:
-			efeito.duracao = 0.20
+			efeito.duracao = 0.18
 		_:
-			efeito.duracao = 0.20
+			efeito.duracao = 0.22
 	pai.add_child(efeito)
 	efeito.global_position = posicao_global
-	efeito.z_index = 20
+
 	if replicar_rede and Rede.esta_conectado() and pai.has_method("replicar_feedback_visual"):
 		pai.call("replicar_feedback_visual", {
 			"classe": &"efeito_combate",
@@ -66,103 +76,145 @@ static func criar(
 	return efeito
 
 
+static func criar_particulas(
+	pai: Node2D,
+	cor_efeito: Color,
+	quantidade: int,
+	vida: float,
+	velocidade_minima: float,
+	velocidade_maxima: float,
+	escala_minima: float,
+	escala_maxima: float,
+	direcao_emissao: Vector2 = Vector2.UP,
+	dispersao: float = 180.0
+) -> GPUParticles2D:
+	if not is_instance_valid(pai):
+		return null
+	var material := ParticleProcessMaterial.new()
+	material.particle_flag_disable_z = true
+	material.direction = Vector3(direcao_emissao.x, direcao_emissao.y, 0.0)
+	material.spread = dispersao
+	material.initial_velocity_min = velocidade_minima
+	material.initial_velocity_max = velocidade_maxima
+	material.gravity = Vector3.ZERO
+	material.scale_min = escala_minima
+	material.scale_max = escala_maxima
+	material.color = cor_efeito
+
+	var emissor := GPUParticles2D.new()
+	emissor.amount = clampi(quantidade, 1, 64)
+	emissor.lifetime = maxf(vida, 0.08)
+	emissor.one_shot = true
+	emissor.explosiveness = 1.0
+	emissor.randomness = 0.28
+	emissor.fixed_fps = 30 if Global.dispositivo_mobile() else 0
+	emissor.local_coords = true
+	emissor.texture = _obter_textura_particula()
+	emissor.process_material = material
+	pai.add_child(emissor)
+	emissor.emitting = true
+	return emissor
+
+
+static func criar_anel(
+	pai: Node2D,
+	cor_anel: Color,
+	raio: float = 8.0,
+	largura: float = 2.0
+) -> Line2D:
+	if not is_instance_valid(pai):
+		return null
+	var linha := Line2D.new()
+	linha.width = largura
+	linha.default_color = cor_anel
+	linha.antialiased = true
+	linha.closed = true
+	var pontos := PackedVector2Array()
+	for indice in range(33):
+		pontos.append(Vector2.from_angle(TAU * float(indice) / 32.0) * raio)
+	linha.points = pontos
+	pai.add_child(linha)
+	return linha
+
+
+static func _obter_textura_particula() -> Texture2D:
+	if is_instance_valid(_textura_particula):
+		return _textura_particula
+	var gradiente := Gradient.new()
+	gradiente.set_color(0, Color.WHITE)
+	gradiente.add_point(0.38, Color(1.0, 1.0, 1.0, 0.88))
+	gradiente.add_point(1.0, Color(1.0, 1.0, 1.0, 0.0))
+	var textura := GradientTexture2D.new()
+	textura.width = 32
+	textura.height = 32
+	textura.fill = GradientTexture2D.FILL_RADIAL
+	textura.fill_from = Vector2(0.5, 0.5)
+	textura.fill_to = Vector2(0.5, 0.0)
+	textura.gradient = gradiente
+	_textura_particula = textura
+	return _textura_particula
+
+
+func _ready() -> void:
+	var quantidade := 10
+	var velocidade_minima := 55.0
+	var velocidade_maxima := 120.0
+	var escala_minima := 0.055
+	var escala_maxima := 0.11
+	var raio_final := 24.0
+	var direcao_emissao := Vector2.UP
+	var dispersao := 180.0
+
+	match tipo:
+		Tipo.MORTE:
+			quantidade = 24
+			velocidade_minima = 75.0
+			velocidade_maxima = 175.0
+			raio_final = 54.0
+		Tipo.DANO_PLAYER:
+			quantidade = 16
+			velocidade_minima = 65.0
+			velocidade_maxima = 135.0
+			raio_final = 44.0
+		Tipo.AVISO:
+			quantidade = 7
+			velocidade_minima = 30.0
+			velocidade_maxima = 72.0
+			raio_final = 34.0
+		Tipo.RASTRO:
+			quantidade = 3
+			velocidade_minima = 10.0
+			velocidade_maxima = 28.0
+			escala_minima = 0.035
+			escala_maxima = 0.07
+			direcao_emissao = direcao
+			dispersao = 24.0
+
+	particulas = criar_particulas(
+		self, cor, quantidade, duracao * 0.82,
+		velocidade_minima * intensidade, velocidade_maxima * intensidade,
+		escala_minima, escala_maxima, direcao_emissao, dispersao
+	)
+	if tipo != Tipo.RASTRO:
+		anel = criar_anel(self, cor, 8.0, 2.2 if tipo == Tipo.MORTE else 1.7)
+		if tipo in [Tipo.MORTE, Tipo.DANO_PLAYER]:
+			anel_secundario = criar_anel(self, cor, 8.0, 1.1)
+	z_index = 20
+
+
 func _process(delta: float) -> void:
 	tempo += delta
-	tempo_ate_redesenho -= delta
-	if not Global.dispositivo_mobile() or tempo_ate_redesenho <= 0.0:
-		queue_redraw()
-		tempo_ate_redesenho = 1.0 / 30.0
+	var progresso := clampf(tempo / maxf(duracao, 0.01), 0.0, 1.0)
+	var expansao := 1.0 - pow(1.0 - progresso, 2.4)
+	if is_instance_valid(anel):
+		var raio := 54.0 if tipo == Tipo.MORTE else (44.0 if tipo == Tipo.DANO_PLAYER else (34.0 if tipo == Tipo.AVISO else 24.0))
+		anel.scale = Vector2.ONE * lerpf(0.28, raio / 8.0, expansao)
+		anel.modulate.a = pow(1.0 - progresso, 1.35)
+		anel.rotation += delta * 0.35
+	if is_instance_valid(anel_secundario):
+		var atraso := clampf((progresso - 0.16) / 0.84, 0.0, 1.0)
+		anel_secundario.scale = Vector2.ONE * lerpf(0.28, 6.5, 1.0 - pow(1.0 - atraso, 2.0))
+		anel_secundario.modulate.a = 0.65 * pow(1.0 - atraso, 1.5)
+		anel_secundario.rotation -= delta * 0.22
 	if tempo >= duracao:
 		queue_free()
-
-
-func _draw() -> void:
-	var progresso := clampf(tempo / maxf(duracao, 0.01), 0.0, 1.0)
-	var alpha := 1.0 - progresso
-	var cor_atual := Color(cor.r, cor.g, cor.b, cor.a * alpha)
-	match tipo:
-		Tipo.ACERTO:
-			desenhar_acerto(progresso, cor_atual)
-		Tipo.MORTE:
-			desenhar_morte(progresso, cor_atual)
-		Tipo.DANO_PLAYER:
-			desenhar_dano_player(progresso, cor_atual)
-		Tipo.AVISO:
-			desenhar_aviso(progresso, cor_atual)
-		Tipo.RASTRO:
-			desenhar_rastro(progresso, cor_atual)
-
-
-func desenhar_acerto(progresso: float, cor_atual: Color) -> void:
-	var abertura := lerpf(2.0, 22.0, progresso) * intensidade
-	var base := float(semente % 31) * 0.11
-	for indice in 4:
-		var angulo := base + float(indice) * TAU / 4.0 + sin(float(indice) * 7.3) * 0.24
-		var vetor := Vector2.from_angle(angulo)
-		var inicio := vetor * abertura * 0.28
-		var fim := vetor * abertura
-		draw_line(inicio, fim, cor_atual, lerpf(2.8, 1.1, progresso), true)
-		var lasca := fim - vetor * 4.0 * intensidade
-		draw_line(lasca, lasca + vetor.orthogonal() * 3.0 * intensidade, cor_atual, 1.2, true)
-	if progresso < 0.45:
-		var brilho := (1.0 - progresso / 0.45) * 5.0 * intensidade
-		draw_colored_polygon(PackedVector2Array([
-			Vector2(brilho, 0.0), Vector2(0.0, brilho * 0.55),
-			Vector2(-brilho, 0.0), Vector2(0.0, -brilho * 0.55),
-		]), cor_atual)
-
-
-func desenhar_morte(progresso: float, cor_atual: Color) -> void:
-	var raio := lerpf(7.0, 42.0, progresso) * intensidade
-	var pontos := PackedVector2Array()
-	var pontas := 14
-	for indice in pontas:
-		var angulo := float(indice) * TAU / float(pontas) + float(semente % 13) * 0.04
-		var alternancia := 1.0 if indice % 2 == 0 else 0.48
-		pontos.append(Vector2.from_angle(angulo) * raio * alternancia)
-	draw_colored_polygon(pontos, Color(cor_atual.r, cor_atual.g, cor_atual.b, cor_atual.a * 0.22))
-	for indice in 8:
-		var angulo := float(indice) * TAU / 8.0 + float(semente % 19) * 0.07
-		var vetor := Vector2.from_angle(angulo)
-		var centro := vetor * raio * lerpf(0.45, 1.12, progresso)
-		var tamanho := (4.5 - progresso * 2.8) * intensidade
-		draw_colored_polygon(PackedVector2Array([
-			centro + vetor * tamanho,
-			centro + vetor.orthogonal() * tamanho * 0.55,
-			centro - vetor * tamanho * 0.65,
-			centro - vetor.orthogonal() * tamanho * 0.55,
-		]), cor_atual)
-
-
-func desenhar_dano_player(progresso: float, cor_atual: Color) -> void:
-	var distancia := lerpf(12.0, 48.0, progresso) * intensidade
-	for indice in 6:
-		var angulo := float(indice) * TAU / 6.0 + 0.28
-		var vetor := Vector2.from_angle(angulo)
-		var centro := vetor * distancia
-		draw_line(centro - vetor * 10.0, centro + vetor * 5.0, cor_atual, 3.2, true)
-
-
-func desenhar_aviso(progresso: float, cor_atual: Color) -> void:
-	var alcance := lerpf(8.0, 35.0, progresso) * intensidade
-	var lateral := direcao.orthogonal()
-	for lado in [-1.0, 1.0]:
-		var lado_float := float(lado)
-		var centro: Vector2 = direcao * alcance * 0.35 + lateral * lado_float * alcance * 0.38
-		draw_line(centro - direcao * 7.0, centro + direcao * 5.0 - lateral * lado_float * 5.0, cor_atual, 2.2, true)
-		draw_line(centro - direcao * 7.0, centro + direcao * 5.0 + lateral * lado_float * 5.0, cor_atual, 2.2, true)
-
-
-func desenhar_rastro(progresso: float, cor_atual: Color) -> void:
-	var comprimento := 44.0 * intensidade * (1.0 - progresso * 0.35)
-	var largura := 8.0 * intensidade * (1.0 - progresso)
-	var traseira := -direcao * comprimento
-	var lateral := direcao.orthogonal() * largura
-	var pontos := PackedVector2Array([
-		lateral,
-		traseira,
-		-lateral,
-	])
-	draw_colored_polygon(pontos, Color(cor_atual.r, cor_atual.g, cor_atual.b, cor_atual.a * 0.42))
-	draw_line(lateral, traseira, cor_atual, 1.4, true)
-	draw_line(-lateral, traseira, cor_atual, 1.4, true)

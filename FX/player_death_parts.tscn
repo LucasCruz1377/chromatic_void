@@ -87,14 +87,14 @@ hue_variation_min = -0.13000003
 hue_variation_max = -2.2351742e-08
 
 [node name="PlayerDeathParts" type="GPUParticles2D" unique_id=2026184711]
-self_modulate = Color(1.8247963, 1.8247963, 1.8247963, 1)
+self_modulate = Color(1.16, 1.16, 1.16, 1)
 emitting = false
-amount = 200
+amount = 96
 sub_emitter = NodePath("sparks")
 texture = SubResource("GradientTexture2D_tm7k8")
-lifetime = 1.5
+lifetime = 1.05
 one_shot = true
-speed_scale = 2.0
+speed_scale = 1.45
 explosiveness = 0.52
 randomness = 1.0
 trail_section_subdivisions = 38
@@ -102,9 +102,9 @@ process_material = SubResource("ParticleProcessMaterial_lyo18")
 script = ExtResource("1_tm7k8")
 
 [node name="sparks" type="GPUParticles2D" parent="." unique_id=470304123]
-self_modulate = Color(1.353256, 1.353256, 1.353256, 1)
+self_modulate = Color(1.12, 1.12, 1.12, 1)
 emitting = false
-amount = 200
+amount = 72
 texture = SubResource("GradientTexture2D_a6gjk")
 one_shot = true
 speed_scale = 3.0

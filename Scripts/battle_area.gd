@@ -10,6 +10,7 @@ const EfeitoHabilidadeRedeCena = preload("res://Scripts/EfeitoHabilidadeRede.gd"
 const EfeitoMonthlyRedeCena = preload("res://Scripts/MonthlyAbilityEffect.gd")
 const ExplosaoMonthlyCena = preload("res://Scripts/MonthlyBurst.gd")
 const EfeitoCombateRedeCena = preload("res://Scripts/EfeitoCombate.gd")
+const MorteBossFXRedeCena = preload("res://Scripts/MorteBossFX.gd")
 const IndicadorDanoRedeCena = preload("res://Scripts/IndicadorDano.gd")
 const LimiteArenaCoopCena = preload("res://Scripts/LimiteArenaCoop.gd")
 const DURACAO_COMBO := 3.0
@@ -1232,8 +1233,14 @@ func _criar_feedback_visual_rede(dados: Dictionary) -> void:
 				efeito.set_meta("efeito_visual_rede", true)
 			if tipo_efeito in [EfeitoCombate.Tipo.MORTE, EfeitoCombate.Tipo.DANO_PLAYER]:
 				var camera := get_tree().get_first_node_in_group("camera") as Camera2D
-				if is_instance_valid(camera) and camera.has_method("shake"):
-					camera.shake(2.5 + intensidade * 1.5)
+				if is_instance_valid(camera):
+					if camera.has_method("shake"):
+						camera.shake(2.5 + intensidade * 1.5)
+					if camera.has_method("zoom_punch"):
+						if tipo_efeito == EfeitoCombate.Tipo.DANO_PLAYER:
+							camera.zoom_punch(0.014, 0.14)
+						elif intensidade >= 1.35:
+							camera.zoom_punch(0.024, 0.22)
 		&"monthly_burst":
 			var explosao := ExplosaoMonthlyCena.criar(
 				self, posicao, cor,
@@ -1242,6 +1249,10 @@ func _criar_feedback_visual_rede(dados: Dictionary) -> void:
 			)
 			if is_instance_valid(explosao):
 				explosao.set_meta("efeito_visual_rede", true)
+		&"boss_death":
+			var morte_boss := MorteBossFXRedeCena.criar(self, posicao, cor, false)
+			if is_instance_valid(morte_boss):
+				morte_boss.set_meta("efeito_visual_rede", true)
 		&"indicador_dano":
 			var indicador := IndicadorDanoRedeCena.criar(
 				self, posicao, clampf(float(dados.get("dano", 0.0)), 0.0, 100000.0),

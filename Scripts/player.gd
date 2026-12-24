@@ -2206,8 +2206,11 @@ func reproduzir_feedback_dano(dano_recebido: float) -> void:
 			-transform.x
 		)
 	var camera := get_tree().get_first_node_in_group("camera") as Camera2D
-	if is_instance_valid(camera) and camera.has_method("shake"):
-		camera.shake(clampf(2.5 + dano_recebido * 0.12, 3.0, 7.0))
+	if is_instance_valid(camera):
+		if camera.has_method("shake"):
+			camera.shake(clampf(2.5 + dano_recebido * 0.12, 3.0, 7.0))
+		if camera.has_method("zoom_punch"):
+			camera.zoom_punch(0.018, 0.14)
 	if tween_dano_visual and tween_dano_visual.is_valid():
 		tween_dano_visual.kill()
 	modulate = Color(1.0, 0.32, 0.42, 1.0)

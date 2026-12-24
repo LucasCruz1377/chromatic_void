@@ -2,13 +2,18 @@ extends Node2D
 class_name MorteBossFX
 
 
+const EfeitoCombateCena = preload("res://Scripts/EfeitoCombate.gd")
+
 var cor := Color.WHITE
 var tempo := 0.0
 var duracao := 1.15
-var rotacao_fragmentos := 0.0
+var aneis: Array[Line2D] = []
+var particulas: GPUParticles2D
 
 
-static func criar(pai: Node, posicao: Vector2, cor_efeito: Color) -> MorteBossFX:
+static func criar(
+	pai: Node, posicao: Vector2, cor_efeito: Color, replicar_rede := true
+) -> MorteBossFX:
 	if not is_instance_valid(pai):
 		return null
 	var efeito := MorteBossFX.new()
@@ -16,31 +21,33 @@ static func criar(pai: Node, posicao: Vector2, cor_efeito: Color) -> MorteBossFX
 	efeito.global_position = posicao
 	efeito.z_index = 90
 	pai.add_child(efeito)
+	if replicar_rede and Rede.esta_conectado() and pai.has_method("replicar_feedback_visual"):
+		pai.call("replicar_feedback_visual", {
+			"classe": &"boss_death",
+			"posicao": posicao,
+			"cor": cor_efeito,
+		})
 	return efeito
+
+
+func _ready() -> void:
+	particulas = EfeitoCombateCena.criar_particulas(
+		self, cor, 44, 0.98, 145.0, 285.0, 0.065, 0.15, Vector2.UP, 180.0
+	)
+	for indice in range(3):
+		aneis.append(EfeitoCombateCena.criar_anel(self, cor, 9.0, 4.0 - float(indice) * 0.85))
+		aneis[indice].modulate.a = 1.0 - float(indice) * 0.18
 
 
 func _process(delta: float) -> void:
 	tempo += delta
-	rotacao_fragmentos += delta * 1.8
-	queue_redraw()
+	var progresso := clampf(tempo / duracao, 0.0, 1.0)
+	for indice in range(aneis.size()):
+		var atraso := float(indice) * 0.12
+		var p := clampf((progresso - atraso) / (1.0 - atraso), 0.0, 1.0)
+		var alcance := 108.0 + float(indice) * 20.0
+		aneis[indice].scale = Vector2.ONE * lerpf(0.25, alcance / 9.0, 1.0 - pow(1.0 - p, 2.0))
+		aneis[indice].modulate.a = pow(1.0 - p, 1.4) * (1.0 - float(indice) * 0.16)
+		aneis[indice].rotation = progresso * (0.45 if indice % 2 == 0 else -0.32)
 	if tempo >= duracao:
 		queue_free()
-
-
-func _draw() -> void:
-	var p := clampf(tempo / duracao, 0.0, 1.0)
-	var alpha := pow(1.0 - p, 1.55)
-	var atual := Color(cor.r, cor.g, cor.b, alpha)
-	for anel in 3:
-		var atraso := float(anel) * 0.13
-		var pa := clampf((p - atraso) / maxf(1.0 - atraso, 0.01), 0.0, 1.0)
-		if pa > 0.0:
-			draw_arc(Vector2.ZERO, lerpf(12.0, 105.0 + anel * 20.0, pa), 0.0, TAU, 64, Color(cor.r, cor.g, cor.b, alpha * (1.0 - pa)), 4.0 - anel, true)
-	for indice in 16:
-		var angulo := TAU * float(indice) / 16.0 + rotacao_fragmentos * (1.0 if indice % 2 == 0 else -0.55)
-		var vetor := Vector2.from_angle(angulo)
-		var centro := vetor * lerpf(18.0, 145.0, p) * (0.72 + float(indice % 3) * 0.14)
-		var tamanho := lerpf(8.0, 2.0, p)
-		draw_colored_polygon(PackedVector2Array([centro + vetor * tamanho, centro + vetor.orthogonal() * tamanho * 0.55, centro - vetor * tamanho, centro - vetor.orthogonal() * tamanho * 0.55]), atual)
-	if p < 0.28:
-		draw_circle(Vector2.ZERO, lerpf(42.0, 8.0, p / 0.28), Color(1.0, 1.0, 1.0, 0.8 * (1.0 - p / 0.28)))

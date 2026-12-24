@@ -675,8 +675,11 @@ func morrer() -> void:
 	for forma in find_children("*", "CollisionShape2D", true, false):
 		(forma as CollisionShape2D).set_deferred("disabled", true)
 	morreu.emit(self)
-	if is_instance_valid(camera) and camera.has_method("shake"):
-		camera.shake(obter_tremor_morte(), is_in_group("boss"))
+	if is_instance_valid(camera):
+		if camera.has_method("shake"):
+			camera.shake(obter_tremor_morte(), is_in_group("boss"))
+		if is_in_group("boss") and camera.has_method("zoom_punch"):
+			camera.zoom_punch(0.045, 0.28)
 
 	var cena := get_tree().current_scene
 	if is_instance_valid(cena):

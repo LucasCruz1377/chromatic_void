@@ -2,15 +2,17 @@ extends Node2D
 class_name MonthlyBurst
 
 
+const EfeitoCombateCena = preload("res://Scripts/EfeitoCombate.gd")
+
 var cor := Color.WHITE
 var intensidade := 1.0
 var tempo := 0.0
-var duracao := 0.52
-var posicoes: Array[Vector2] = []
-var velocidades: Array[Vector2] = []
-var tamanhos: Array[float] = []
+var duracao := 0.58
 var estilo: StringName = &""
 var semente := 0
+var anel: Line2D
+var anel_secundario: Line2D
+var particulas: GPUParticles2D
 
 
 static func criar(
@@ -22,20 +24,11 @@ static func criar(
 		return null
 	var explosao := MonthlyBurst.new()
 	explosao.cor = cor_efeito
-	explosao.intensidade = maxf(forca, 0.25)
+	explosao.intensidade = clampf(forca, 0.25, 2.2)
 	explosao.estilo = estilo_efeito
 	explosao.semente = randi() if semente_efeito < 0 else semente_efeito
 	pai.add_child(explosao)
 	explosao.global_position = posicao
-	explosao.z_index = 24
-	var rng := RandomNumberGenerator.new()
-	rng.seed = explosao.semente
-	var quantidade := 18
-	for indice in range(quantidade):
-		var angulo := TAU * float(indice) / float(quantidade) + rng.randf_range(-0.16, 0.16)
-		explosao.posicoes.append(Vector2.ZERO)
-		explosao.velocidades.append(Vector2.from_angle(angulo) * rng.randf_range(58.0, 155.0) * explosao.intensidade)
-		explosao.tamanhos.append(rng.randf_range(1.8, 4.8) * sqrt(explosao.intensidade))
 	if replicar_rede and Rede.esta_conectado() and pai.has_method("replicar_feedback_visual"):
 		pai.call("replicar_feedback_visual", {
 			"classe": &"monthly_burst",
@@ -48,36 +41,69 @@ static func criar(
 	return explosao
 
 
+func _ready() -> void:
+	var quantidade := 18
+	var velocidade_minima := 62.0
+	var velocidade_maxima := 145.0
+	var escala_minima := 0.045
+	var escala_maxima := 0.105
+	var raio := 34.0
+	match estilo:
+		&"onda":
+			quantidade = 14
+			velocidade_minima = 42.0
+			velocidade_maxima = 92.0
+			raio = 62.0
+		&"tempestade":
+			quantidade = 26
+			velocidade_minima = 82.0
+			velocidade_maxima = 170.0
+			raio = 48.0
+		&"natureza", &"florescimento":
+			quantidade = 20
+			escala_minima = 0.055
+			escala_maxima = 0.12
+		&"presente", &"recomeco", &"imaginacao":
+			quantidade = 16
+			velocidade_minima = 48.0
+			velocidade_maxima = 125.0
+		&"boss_death":
+			quantidade = 40
+			velocidade_minima = 110.0
+			velocidade_maxima = 230.0
+			escala_minima = 0.06
+			escala_maxima = 0.14
+			raio = 88.0
+
+	particulas = EfeitoCombateCena.criar_particulas(
+		self, cor, quantidade, duracao * 0.9,
+		velocidade_minima * intensidade, velocidade_maxima * intensidade,
+		escala_minima, escala_maxima, Vector2.UP, 180.0
+	)
+	anel = EfeitoCombateCena.criar_anel(self, cor, 8.0, 2.4)
+	if estilo in [&"onda", &"tempestade", &"boss_death"]:
+		anel_secundario = EfeitoCombateCena.criar_anel(self, cor, 8.0, 1.25)
+	z_index = 24
+
+
 func _process(delta: float) -> void:
 	tempo += delta
-	for indice in range(posicoes.size()):
-		posicoes[indice] += velocidades[indice] * delta
-		velocidades[indice] = velocidades[indice].lerp(Vector2.ZERO, delta * 2.2)
-	queue_redraw()
+	var progresso := clampf(tempo / duracao, 0.0, 1.0)
+	var expansao := 1.0 - pow(1.0 - progresso, 2.2)
+	var raio_final := 34.0
+	if estilo == &"onda":
+		raio_final = 62.0
+	elif estilo == &"tempestade":
+		raio_final = 48.0
+	elif estilo == &"boss_death":
+		raio_final = 88.0
+	if is_instance_valid(anel):
+		anel.scale = Vector2.ONE * lerpf(0.22, raio_final / 8.0, expansao)
+		anel.modulate.a = pow(1.0 - progresso, 1.3)
+		anel.rotation += delta * 0.4
+	if is_instance_valid(anel_secundario):
+		var atraso := clampf((progresso - 0.18) / 0.82, 0.0, 1.0)
+		anel_secundario.scale = Vector2.ONE * lerpf(0.22, raio_final / 8.0, 1.0 - pow(1.0 - atraso, 2.0))
+		anel_secundario.modulate.a = 0.62 * pow(1.0 - atraso, 1.45)
 	if tempo >= duracao:
 		queue_free()
-
-
-func _draw() -> void:
-	var progresso := clampf(tempo / duracao, 0.0, 1.0)
-	var alpha := pow(1.0 - progresso, 1.5)
-	for indice in range(posicoes.size()):
-		var brilho := Color(cor.r, cor.g, cor.b, alpha)
-		var tamanho := tamanhos[indice] * (1.0 - progresso * 0.55)
-		match estilo:
-			&"florescimento", &"tempestade":
-				var angulo := velocidades[indice].angle()
-				var eixo := Vector2.from_angle(angulo) * tamanho * 1.8
-				var lado := eixo.orthogonal() * 0.45
-				draw_colored_polygon(PackedVector2Array([posicoes[indice] + eixo, posicoes[indice] + lado, posicoes[indice] - eixo, posicoes[indice] - lado]), brilho)
-			&"onda":
-				draw_arc(posicoes[indice], tamanho * 2.2, -1.1, 1.1, 8, brilho, 2.0, true)
-			&"presente", &"recomeco", &"imaginacao":
-				var p := posicoes[indice]
-				draw_line(p - Vector2(tamanho, 0), p + Vector2(tamanho, 0), brilho, 1.8)
-				draw_line(p - Vector2(0, tamanho), p + Vector2(0, tamanho), brilho, 1.8)
-			&"natureza", &"determinacao":
-				var p := posicoes[indice]
-				draw_colored_polygon(PackedVector2Array([p + Vector2(tamanho, 0), p + Vector2(0, tamanho), p - Vector2(tamanho, 0), p - Vector2(0, tamanho)]), brilho)
-			_:
-				draw_circle(posicoes[indice], tamanho, brilho)

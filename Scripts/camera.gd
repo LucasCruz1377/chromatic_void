@@ -5,11 +5,19 @@ extends Camera2D
 @export var ShakeFade := 10.0
 @export var ShakeComumMax := 3.5
 @export var ShakeForteMax := 18.0
+@export_range(0.0, 0.08, 0.005) var zoom_punch_max := 0.055
 
 var ForcaShake := 0.0
 var alvo_seguido: Node2D
 var limites_arena := Rect2(Vector2.ZERO, Global.TAMANHO_BASE_JOGO)
 var tamanho_visivel := Global.TAMANHO_BASE_JOGO
+var _zoom_base := Vector2.ONE
+var _tween_zoom: Tween
+
+
+func _ready() -> void:
+	_zoom_base = zoom
+
 
 func configurar_alvo(
 	novo_alvo: Node2D, nova_area: Rect2, novo_tamanho_visivel: Vector2
@@ -25,15 +33,23 @@ func shake(magnitude := 25.0, forte := false) -> void:
 	var limite := ShakeForteMax if forte else ShakeComumMax
 	limite = minf(limite, ShakeMax)
 	var alvo := minf(maxf(magnitude, 0.0), limite) * intensidade
-	# Usa o maior tremor vigente em vez de somar impactos. Rajadas, fragmentos e
-	# mortes simultâneas deixam de transformar um toque leve em terremoto.
 	ForcaShake = maxf(ForcaShake, alvo)
+
+
+func zoom_punch(intensidade := 0.025, duracao := 0.18) -> void:
+	if _zoom_base == Vector2.ZERO:
+		_zoom_base = zoom
+	if _tween_zoom and _tween_zoom.is_valid():
+		_tween_zoom.kill()
+	var forca := clampf(intensidade, 0.0, zoom_punch_max)
+	zoom = _zoom_base * (1.0 + forca)
+	_tween_zoom = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_tween_zoom.tween_property(self, "zoom", _zoom_base, maxf(duracao, 0.06))
 
 
 func _process(delta: float) -> void:
 	_atualizar_posicao_alvo(delta)
 	ForcaShake = move_toward(ForcaShake, 0.0, ShakeFade * delta)
-
 	if ForcaShake > 0.0 and Global.tremor_tela > 0.0:
 		offset = Vector2(
 			randf_range(-ForcaShake, ForcaShake),
